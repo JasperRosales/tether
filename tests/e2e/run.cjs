@@ -149,7 +149,13 @@ let ctx;
   fs.rmSync(path.join(ext, 'connection.json'));
   await popup.waitForTimeout(2500); // past the background's 2 s cache
   await popup.reload();
-  await popup.waitForFunction(() => /paste the token/.test(document.getElementById('status').textContent), null, { timeout: 5000 });
+  // Its status depends on whether some other tether answers on the default
+  // port (as on a developer's machine), so wait for the token form instead.
+  await popup.waitForFunction(
+    () => !document.getElementById('manual').classList.contains('hidden') && !/^(Connected|Checking)/.test(document.getElementById('status').textContent),
+    null,
+    { timeout: 5000 }
+  );
   await popup.fill('#token', token);
   await popup.fill('#port', String(TETHER_PORT));
   await popup.click('#save');
