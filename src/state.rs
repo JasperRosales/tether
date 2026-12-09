@@ -3,6 +3,7 @@ use std::{path::PathBuf, sync::Arc};
 use anyhow::{Context, Result, bail};
 
 use crate::{
+    activity::Activity,
     approval::{Approver, Policy},
     bridge::Jobs,
     vscode::Hub,
@@ -21,6 +22,7 @@ pub struct AppState {
     pub hub: Arc<Hub>,
     pub approver: Approver,
     pub jobs: Jobs,
+    pub activity: Activity,
 }
 
 pub type Shared = Arc<AppState>;
@@ -56,6 +58,7 @@ impl AppState {
             allow_secrets: o.allow_secrets,
             editor: o.editor,
             jobs: Jobs::default(),
+            activity: Activity::default(),
         }))
     }
 

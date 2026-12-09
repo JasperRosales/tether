@@ -15,11 +15,19 @@ commands through Tether, and you approve every change in a VS Code diff.
 3. **This extension** shows each proposed edit as a diff to accept (✓) or reject (✕). It asks before any command
    runs, and it lets the AI see VS Code's errors and what you have open.
 
+## The Tether sidebar
+
+Click the Tether icon in the Activity Bar. The sidebar shows whether the server, VS Code and a chat tab are connected,
+walks you through setup, and lists every tool call the AI makes as it happens. When the AI is waiting for you, the
+icon shows a badge and the sidebar has **Accept** and **Reject** buttons.
+
+![The Tether sidebar in VS Code, with an edit waiting for approval](https://raw.githubusercontent.com/JasperRosales/tether/main/vscode-extension/media/sidebar.png)
+
 ## Get started
 
 After installing, the **Get started with Tether** walkthrough opens. It takes about two minutes:
 
-1. **Start the server**: click **Tether** in the status bar, then **Start server**.
+1. **Start the server**: click the Tether icon in the Activity Bar, then **Start server**.
 2. **Add the browser extension**: run **Tether: Set Up Browser Extension**. It puts the extension in
    `~/.tether/browser-extension`. Load it from your browser's Extensions page (`chrome://extensions`, Developer mode,
    **Load unpacked**). It works in Chrome, Edge, Brave, Opera and other Chromium browsers.

@@ -11,12 +11,13 @@ use axum::{
 };
 use serde_json::{Value, json};
 
-use crate::{VERSION, bridge, mcp, prompt, state::Shared, vscode};
+use crate::{VERSION, activity, bridge, mcp, prompt, state::Shared, vscode};
 
 pub async fn run(st: Shared) -> Result<()> {
     let app = Router::new()
         .route("/health", get(health))
         .route("/prompt", get(setup_prompt))
+        .route("/activity", get(activity::feed))
         .route("/mcp", post(mcp_post).get(|| async { StatusCode::METHOD_NOT_ALLOWED }))
         .route("/bridge/tools", get(bridge::tool_list))
         .route("/bridge/call", post(bridge::call))
@@ -70,6 +71,9 @@ async fn guard(State(st): State<Shared>, req: Request, next: Next) -> Response {
         .unwrap_or("");
     if !same(token.trim().as_bytes(), st.token.as_bytes()) {
         return (StatusCode::UNAUTHORIZED, "tether: missing or wrong token (run `tether token`)").into_response();
+    }
+    if h.get("x-tether-client").is_some_and(|v| v == "browser") {
+        st.activity.browser_seen();
     }
     next.run(req).await
 }

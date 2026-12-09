@@ -60,6 +60,15 @@ class Client {
     }
   }
 
+  async activity() {
+    try {
+      const r = await this.request('/activity', { timeoutMs: 3000 });
+      return r.ok ? await r.json() : null;
+    } catch {
+      return null;
+    }
+  }
+
   async prompt() {
     const r = await this.request('/prompt');
     if (!r.ok) throw new Error(`tether answered ${r.status}`);

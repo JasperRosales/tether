@@ -42,7 +42,7 @@ Every release on GitHub also has the server binaries, all the `.vsix` packages a
 
 ## Use
 
-1. Open your project in VS Code. Click **Tether** in the status bar and choose **Start server** (or run `tether` in the
+1. Open your project in VS Code. Click the Tether icon in the Activity Bar and press **Start server** (or run `tether` in the
    project folder). The server prints a token the first time; `tether token` prints it again.
 2. Open a chat site. The Tether panel appears at the top right. Paste the token into it once.
 3. Type a task in the panel ("add a --verbose flag and test it") and press **Start task**. Tether sends the setup

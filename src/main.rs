@@ -1,3 +1,4 @@
+mod activity;
 mod approval;
 mod bridge;
 mod config;

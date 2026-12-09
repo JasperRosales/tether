@@ -18,6 +18,7 @@ async function request(path, { method = 'GET', body } = {}) {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
+        'X-Tether-Client': 'browser',
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,

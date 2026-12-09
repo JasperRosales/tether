@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The Tether mark for 16-32 px: same design, no soft shadows (they vanish
+       at this size), heavier cord and nodes so it stays readable. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a2a2f"/>
+      <stop offset="1" stop-color="#0b0b0d"/>
+    </linearGradient>
+    <linearGradient id="cord" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0.15" stop-color="#f4f4f6"/>
+      <stop offset="0.85" stop-color="#e5232f"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7.5" fill="url(#tile)"/>
+  <path d="M 9.5 22.5 C 6.5 16, 25.5 16, 22.5 9.5" fill="none" stroke="url(#cord)" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="9.5" cy="22.5" r="4.4" fill="#f4f4f6"/>
+  <circle cx="22.5" cy="9.5" r="4.4" fill="#e5232f"/>
+</svg>

@@ -119,6 +119,24 @@ jobs:
           merge-multiple: true
       - name: Publish to the VS Code Marketplace (Trusted Publishing)
         run: npx --yes @vscode/vsce@latest publish --oidc --packagePath dist/*.vsix
+      # The Marketplace can accept an upload and still drop it later (0.1.1 kept
+      # only its first package), so check that each platform's package downloads.
+      - name: Check every platform package is live
+        run: |
+          version=$(unzip -p dist/tether-web-ai-universal.vsix extension/package.json | jq -r .version)
+          base="https://marketplace.visualstudio.com/_apis/public/gallery/publishers/jasperrosales/vsextensions/tether-web-ai/$version/vspackage"
+          for round in $(seq 1 40); do
+            missing=""
+            for t in alpine-arm64 alpine-x64 darwin-arm64 darwin-x64 linux-arm64 linux-x64 win32-arm64 win32-x64; do
+              code=$(curl -s -o /dev/null -L -r 0-0 -w '%{http_code}' "$base?targetPlatform=$t")
+              [ "$code" = 200 ] || [ "$code" = 206 ] || missing="$missing $t"
+            done
+            if [ -z "$missing" ]; then echo "Every platform package of $version is live."; exit 0; fi
+            echo "Not live yet:$missing"
+            sleep 45
+          done
+          echo "::error::Missing from the Marketplace after 30 minutes:$missing. Check the extension's page at marketplace.visualstudio.com/manage."
+          exit 1
 
   openvsx:
     if: startsWith(github.ref, 'refs/tags/v') || inputs.publish

@@ -54,7 +54,7 @@ class Handlers {
     }
     this.log(`approval needed: ${p.title}`);
     const answer = await new Promise((resolve) => {
-      this.pending.set(id, { resolve, right });
+      this.pending.set(id, { resolve, right, title: p.command ? `Run ${p.command}` : p.title });
       this.updateContext();
       const always = `Always allow ${p.tool}`;
       const where = p.cwd && p.cwd !== '.' ? ` (in ${p.cwd})` : '';
@@ -81,18 +81,21 @@ class Handlers {
     return { decision: answer.decision, reason: answer.reason || '' };
   }
 
-  // From the ✓ / ✕ buttons on the diff editor, or the command palette.
+  // From the ✓ / ✕ buttons on the diff editor, the sidebar, or the command palette.
   settle(decision) {
     const active = vscode.window.activeTextEditor?.document.uri.toString();
     const entries = [...this.pending.values()];
     const target = entries.find((p) => p.right && p.right.toString() === active) || entries[entries.length - 1];
-    target?.resolve(decision === 'allow' ? { decision: 'allow' } : { decision: 'deny', ask: true });
+    if (!target) return;
+    target.resolve(decision === 'allow' ? { decision: 'allow' } : { decision: 'deny', ask: true });
+    // Answered here, not in the pop-up: tuck that pop-up away (it stays in the notification list).
+    vscode.commands.executeCommand('notifications.hideToasts');
   }
 
   updateContext() {
     const on = this.pending.size > 0;
     vscode.commands.executeCommand('setContext', 'tether.approvalPending', on);
-    this.onPending(on);
+    this.onPending(on, [...this.pending.values()].map((p) => p.title));
   }
 
   async closeDiff(right) {

@@ -2,19 +2,47 @@
   "name": "tether-web-ai",
   "displayName": "Tether: Free Web AI Agent for VS Code",
   "description": "Turn a free ChatGPT, Claude or Gemini chat into a coding agent for your workspace. It reads, edits and runs commands while you approve every change in a diff.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "jasperrosales",
   "license": "MIT",
   "icon": "icon.png",
-  "galleryBanner": { "color": "#16151b", "theme": "dark" },
+  "galleryBanner": {
+    "color": "#16151b",
+    "theme": "dark"
+  },
   "pricing": "Free",
-  "repository": { "type": "git", "url": "https://github.com/JasperRosales/tether.git" },
-  "bugs": { "url": "https://github.com/JasperRosales/tether/issues" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JasperRosales/tether.git"
+  },
+  "bugs": {
+    "url": "https://github.com/JasperRosales/tether/issues"
+  },
   "homepage": "https://github.com/JasperRosales/tether#readme",
-  "keywords": ["ai", "agent", "coding agent", "chatgpt", "claude", "gemini", "deepseek", "grok", "free", "mcp", "llm", "browser"],
-  "categories": ["AI", "Other"],
-  "engines": { "vscode": "^1.90.0" },
-  "activationEvents": ["onStartupFinished"],
+  "keywords": [
+    "ai",
+    "agent",
+    "coding agent",
+    "chatgpt",
+    "claude",
+    "gemini",
+    "deepseek",
+    "grok",
+    "free",
+    "mcp",
+    "llm",
+    "browser"
+  ],
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "main": "./src/extension.js",
   "capabilities": {
     "untrustedWorkspaces": {
@@ -24,42 +52,143 @@
     "virtualWorkspaces": false
   },
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "tether",
+          "title": "Tether",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "tether": [
+        {
+          "type": "webview",
+          "id": "tether.panel",
+          "name": "Tether",
+          "contextualTitle": "Tether"
+        }
+      ]
+    },
     "commands": [
-      { "command": "tether.start", "title": "Tether: Start Server for This Workspace", "icon": "$(play)" },
-      { "command": "tether.stop", "title": "Tether: Stop Server" },
-      { "command": "tether.setupBrowser", "title": "Tether: Set Up Browser Extension" },
-      { "command": "tether.copyPrompt", "title": "Tether: Copy Setup Prompt" },
-      { "command": "tether.copyToken", "title": "Tether: Copy Access Token" },
-      { "command": "tether.showLog", "title": "Tether: Show Log" },
-      { "command": "tether.menu", "title": "Tether: Menu" },
-      { "command": "tether.accept", "title": "Tether: Accept Proposed Change", "icon": "$(check)" },
-      { "command": "tether.reject", "title": "Tether: Reject Proposed Change", "icon": "$(close)" }
+      {
+        "command": "tether.start",
+        "title": "Tether: Start Server for This Workspace",
+        "icon": "$(play)"
+      },
+      {
+        "command": "tether.stop",
+        "title": "Tether: Stop Server",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "tether.setupBrowser",
+        "title": "Tether: Set Up Browser Extension"
+      },
+      {
+        "command": "tether.copyPrompt",
+        "title": "Tether: Copy Setup Prompt"
+      },
+      {
+        "command": "tether.copyToken",
+        "title": "Tether: Copy Access Token"
+      },
+      {
+        "command": "tether.showLog",
+        "title": "Tether: Show Log",
+        "icon": "$(output)"
+      },
+      {
+        "command": "tether.walkthrough",
+        "title": "Tether: Get Started",
+        "icon": "$(question)"
+      },
+      {
+        "command": "tether.menu",
+        "title": "Tether: Menu"
+      },
+      {
+        "command": "tether.accept",
+        "title": "Tether: Accept Proposed Change",
+        "icon": "$(check)"
+      },
+      {
+        "command": "tether.reject",
+        "title": "Tether: Reject Proposed Change",
+        "icon": "$(close)"
+      }
     ],
     "menus": {
       "editor/title": [
-        { "command": "tether.accept", "when": "tether.approvalPending && resourceScheme == tether-proposed", "group": "navigation@1" },
-        { "command": "tether.reject", "when": "tether.approvalPending && resourceScheme == tether-proposed", "group": "navigation@2" }
+        {
+          "command": "tether.accept",
+          "when": "tether.approvalPending && resourceScheme == tether-proposed",
+          "group": "navigation@1"
+        },
+        {
+          "command": "tether.reject",
+          "when": "tether.approvalPending && resourceScheme == tether-proposed",
+          "group": "navigation@2"
+        }
       ],
       "commandPalette": [
-        { "command": "tether.accept", "when": "tether.approvalPending" },
-        { "command": "tether.reject", "when": "tether.approvalPending" },
-        { "command": "tether.menu", "when": "false" }
+        {
+          "command": "tether.accept",
+          "when": "tether.approvalPending"
+        },
+        {
+          "command": "tether.reject",
+          "when": "tether.approvalPending"
+        },
+        {
+          "command": "tether.menu",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "tether.walkthrough",
+          "when": "view == tether.panel",
+          "group": "navigation@1"
+        },
+        {
+          "command": "tether.showLog",
+          "when": "view == tether.panel",
+          "group": "navigation@2"
+        }
       ]
     },
     "configuration": {
       "title": "Tether",
       "properties": {
-        "tether.port": { "type": "number", "default": 7720, "description": "Port of the tether server (on 127.0.0.1)." },
+        "tether.port": {
+          "type": "number",
+          "default": 7720,
+          "description": "Port of the tether server (on 127.0.0.1)."
+        },
         "tether.binaryPath": {
           "type": "string",
           "default": "",
           "description": "Path to a tether binary. Leave empty to use the one bundled with this extension (or one on PATH)."
         },
-        "tether.autoStart": { "type": "boolean", "default": false, "description": "Start the tether server when this window opens a folder and none is running." },
+        "tether.autoStart": {
+          "type": "boolean",
+          "default": false,
+          "description": "Start the tether server when this window opens a folder and none is running."
+        },
         "tether.approve": {
           "type": "string",
-          "enum": ["ask", "commands", "never"],
-          "enumDescriptions": ["Ask before every file change and command", "Ask before commands only", "Never ask (throwaway folders only)"],
+          "enum": [
+            "ask",
+            "commands",
+            "never"
+          ],
+          "enumDescriptions": [
+            "Ask before every file change and command",
+            "Ask before commands only",
+            "Never ask (throwaway folders only)"
+          ],
           "default": "ask",
           "description": "What needs your approval, for the server this extension starts."
         }
@@ -75,28 +204,43 @@
             "id": "server",
             "title": "Start the server",
             "description": "Tether runs a small local server for this folder. The AI's tools (read, edit, search, run commands) go through it.\n[Start Server](command:tether.start)",
-            "media": { "markdown": "media/walkthrough/server.md" },
-            "completionEvents": ["onCommand:tether.start"]
+            "media": {
+              "markdown": "media/walkthrough/server.md"
+            },
+            "completionEvents": [
+              "onCommand:tether.start"
+            ]
           },
           {
             "id": "browser",
             "title": "Add the browser extension",
             "description": "A browser extension puts the Tether panel on ChatGPT, Claude, Gemini and other chat sites.\n[Set Up Browser Extension](command:tether.setupBrowser)",
-            "media": { "markdown": "media/walkthrough/browser.md" },
-            "completionEvents": ["onCommand:tether.setupBrowser"]
+            "media": {
+              "markdown": "media/walkthrough/browser.md"
+            },
+            "completionEvents": [
+              "onCommand:tether.setupBrowser"
+            ]
           },
           {
             "id": "token",
             "title": "Connect the browser",
             "description": "Paste the access token into the Tether panel once. It stays saved in the browser.\n[Copy Access Token](command:tether.copyToken)",
-            "media": { "markdown": "media/walkthrough/token.md" },
-            "completionEvents": ["onCommand:tether.copyToken"]
+            "media": {
+              "markdown": "media/walkthrough/token.md"
+            },
+            "completionEvents": [
+              "onCommand:tether.copyToken"
+            ]
           },
           {
             "id": "task",
             "title": "Give the AI a task",
             "description": "Type a task in the panel and press Start task. Edits open here as diffs: accept with ✓, reject with ✕ (you can tell the AI why).",
-            "media": { "image": "media/panel.png", "altText": "The Tether panel on a chat site" }
+            "media": {
+              "image": "media/panel.png",
+              "altText": "The Tether panel on a chat site"
+            }
           }
         ]
       }

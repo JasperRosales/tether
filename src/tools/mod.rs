@@ -184,6 +184,7 @@ pub fn describe(args: &Value) -> String {
 pub async fn call(st: &AppState, name: &str, args: Value) -> Output {
     let args = if args.is_null() { json!({}) } else { args };
     eprintln!("{} {} {}", util::cyan("→"), util::bold(name), util::dim(&describe(&args)));
+    let event = st.activity.start(name, describe(&args));
     let started = Instant::now();
     let a = Args(&args);
     let result = if !list(st).iter().any(|t| t.name == name) {
@@ -204,6 +205,7 @@ pub async fn call(st: &AppState, name: &str, args: Value) -> Output {
         }
     };
     let ms = started.elapsed().as_millis();
+    st.activity.finish(event, ms as u64, result.as_ref().err().map(String::as_str));
     match &result {
         Ok(_) => eprintln!("  {} {}", util::green("✓"), util::dim(&format!("{ms} ms"))),
         Err(e) => eprintln!("  {} {}", util::red("✗"), util::one_line(e, 160)),

@@ -6,5 +6,5 @@
 - the **access token** the browser extension needs
 - each tool call as it happens
 
-You can also click **Tether** in the status bar at any time.
+You can also start and stop it from the Tether sidebar (the Tether icon in the Activity Bar) or from **Tether** in the status bar.
 The server listens on `127.0.0.1` only and refuses requests from web pages.

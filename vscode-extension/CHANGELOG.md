@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+- A Tether sidebar in the Activity Bar: server, VS Code and chat-tab status, setup steps, links to the chat sites, the
+  approval setting, and a live list of the AI's tool calls
+- Accept or reject a waiting change from the sidebar; the Tether icon shows a badge while the AI waits for you
+- Fixed: the Marketplace only had the Alpine ARM package of 0.1.1, so VS Code on other platforms couldn't install it
+
 ## 0.1.1
 
 First Marketplace release. The extension ID is `jasperrosales.tether-web-ai` (`tether-vscode` was already taken).

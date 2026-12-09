@@ -2,8 +2,10 @@ const vscode = require('vscode');
 const { Client, readToken } = require('./client');
 const { Handlers } = require('./handlers');
 const { findBinary, setupBrowser, refreshBrowserCopy, REPO } = require('./setup');
+const { Sidebar } = require('./sidebar');
 
 let terminal = null;
+let sidebar = null;
 
 async function startServer(context) {
   const cfg = vscode.workspace.getConfiguration('tether');
@@ -31,6 +33,7 @@ async function startServer(context) {
     iconPath: new vscode.ThemeIcon('plug'),
   });
   terminal.show(true);
+  sidebar?.set({ ownServer: true });
 }
 
 function activate(context) {
@@ -60,8 +63,24 @@ function activate(context) {
   render();
 
   const log = (line) => output.appendLine(`[${new Date().toLocaleTimeString()}] ${line}`);
-  const handlers = new Handlers({ log, onPending: (on) => ((pending = on), render()) });
-  const client = new Client({ output, handlers, onState: (s) => ((state = s), render()) });
+  const handlers = new Handlers({
+    log,
+    onPending: (on, titles) => {
+      pending = on;
+      render();
+      sidebar.set({ pending: titles });
+    },
+  });
+  const client = new Client({
+    output,
+    handlers,
+    onState: (s) => {
+      state = s;
+      render();
+      sidebar.set({ server: s });
+    },
+  });
+  sidebar = new Sidebar(context, client);
 
   const copy = async (what, get) => {
     try {
@@ -75,7 +94,16 @@ function activate(context) {
   const commands = {
     'tether.start': () => startServer(context),
     'tether.setupBrowser': () => setupBrowser(context),
-    'tether.stop': () => terminal?.dispose(),
+    'tether.stop': () => {
+      if (terminal) return terminal.dispose();
+      if (state.kind === 'connected') {
+        vscode.window.showInformationMessage(
+          'Tether: this server was started outside VS Code. Stop it where it runs (Ctrl+C in its terminal).'
+        );
+      }
+    },
+    'tether.walkthrough': () =>
+      vscode.commands.executeCommand('workbench.action.openWalkthrough', `${context.extension.id}#start`, false),
     'tether.copyPrompt': () => copy('setup prompt', () => client.prompt()),
     'tether.copyToken': () =>
       copy('token', async () => readToken() || Promise.reject(new Error('run tether once to create it'))),
@@ -104,8 +132,17 @@ function activate(context) {
     status,
     handlers,
     client,
+    sidebar,
+    vscode.window.registerWebviewViewProvider('tether.panel', sidebar),
     vscode.window.onDidCloseTerminal((t) => {
-      if (t === terminal) terminal = null;
+      if (t !== terminal) return;
+      terminal = null;
+      sidebar.set({ ownServer: false });
+    }),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('tether.approve')) {
+        sidebar.set({ policy: vscode.workspace.getConfiguration('tether').get('approve') });
+      }
     })
   );
 
