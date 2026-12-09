@@ -1,6 +1,8 @@
 // End-to-end in Firefox: the real browser extension in headless Firefox,
 // driven over WebDriver BiDi (built into Firefox, no extra tools), through a
-// whole agent loop on the mock chat site.
+// whole agent loop on the mock chat site. The extension connects by itself
+// from connection.json; the popup's token form is covered by run.cjs, since
+// BiDi can't run scripts in extension pages on newer Firefox.
 //   cargo build && node tests/e2e/firefox.cjs
 // Env: FIREFOX (default: firefox), TETHER_BIN, EXT_SRC (extension folder), SHOTS.
 const assert = require('assert/strict');
@@ -24,18 +26,15 @@ const ws = path.join(work, 'my-app');
 fs.mkdirSync(path.join(ws, 'src'), { recursive: true });
 fs.writeFileSync(path.join(ws, 'src', 'app.js'), 'const greeting = "hello";\nconsole.log(greeting);\n');
 
-// The extension only runs on chat sites; let this copy run on the mock too.
-const ext = path.join(work, 'ext');
+// Installed where the VS Code extension puts it, in a home of the test's own,
+// so the server hands it the token and never touches the real one. It only
+// runs on chat sites; let this copy run on the mock too.
+const home = path.join(work, 'home');
+const ext = path.join(home, '.tether', 'browser-extension');
 fs.cpSync(process.env.EXT_SRC || path.join(ROOT, 'browser-extension'), ext, { recursive: true });
 const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
 for (const scripts of manifest.content_scripts) scripts.matches.push('http://127.0.0.1/*');
 fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest, null, 2));
-// Automation can't open extension pages itself, so this copy opens its popup
-// page in a tab when it's installed.
-fs.appendFileSync(
-  path.join(ext, 'background.js'),
-  "\nchrome.runtime.onInstalled.addListener(() => chrome.tabs.create({ url: chrome.runtime.getURL('popup/popup.html') }));\n"
-);
 
 const profile = path.join(work, 'profile');
 fs.mkdirSync(profile);
@@ -59,12 +58,14 @@ const site = http
   .listen(SITE_PORT, '127.0.0.1');
 
 const bin = process.env.TETHER_BIN || path.join(ROOT, 'target', 'debug', 'tether');
-const token = execFileSync(bin, ['token']).toString().trim();
+const env = { ...process.env, HOME: home, USERPROFILE: home };
+const token = execFileSync(bin, ['token'], { env }).toString().trim();
 const server = spawn(bin, ['serve', '--root', ws, '--port', String(TETHER_PORT), '--approve', 'never'], {
   stdio: ['ignore', 'ignore', 'ignore'],
+  env,
 });
 
-// Stand in for the VS Code extension, so the popup shows "VS Code connected".
+// Stand in for the VS Code extension, which long-polls the server.
 const vscodeLink = new AbortController();
 async function fakeVsCode() {
   while (!vscodeLink.signal.aborted) {
@@ -186,39 +187,15 @@ let firefox;
   assert.equal(extension, ADDON_ID);
   console.log(`✓ Firefox loaded the extension (${extension})`);
 
-  // Settings through the popup, as a user would: find the tab it opened.
-  let popupTab;
-  for (let i = 0; i < 50 && !popupTab; i++) {
-    const { contexts } = await bidi('browsingContext.getTree', {});
-    popupTab = contexts.find((c) => c.url.startsWith('moz-extension://') && c.url.endsWith('/popup/popup.html'));
-    if (!popupTab) await sleep(200);
-  }
-  assert.ok(popupTab, 'the extension opened its popup page');
-  context = popupTab.context;
-  await until(() => !!document.getElementById('save'), 'the popup page');
-  const granted = await evaluate(() => chrome.permissions.contains({ origins: ['http://127.0.0.1/*'] }));
-  assert.ok(granted, 'Firefox granted access to the local tether server');
-  await evaluate(
-    (t, p) => {
-      document.getElementById('token').value = t;
-      document.getElementById('port').value = String(p);
-      document.getElementById('save').click();
-    },
-    token,
-    TETHER_PORT
-  );
-  await until(() => document.getElementById('status').textContent.startsWith('Connected'), 'the popup to connect');
-  assert.match(await evaluate(() => document.getElementById('status').textContent), /workspace my-app · VS Code connected/);
-  await shot('firefox-popup.png');
-  console.log('✓ popup saved the token and reached tether');
-
-  await bidi('browsingContext.close', { context: popupTab.context });
+  // Nothing pasted: the server left its token and port beside the extension.
+  const shared = JSON.parse(fs.readFileSync(path.join(ext, 'connection.json'), 'utf8'));
+  assert.deepEqual(shared, { token, port: TETHER_PORT });
   ({ contexts: [{ context }] } = await bidi('browsingContext.getTree', {}));
   await bidi('browsingContext.setViewport', { context, viewport: { width: 1100, height: 760 } });
 
   await runChat('chatgpt', 'Change the greeting.');
   assert.match(fs.readFileSync(path.join(ws, 'src/app.js'), 'utf8'), /"hello from the web AI"/);
-  console.log('✓ ChatGPT-style editor in Firefox: list → read → edit → summary, all automatic');
+  console.log('✓ ChatGPT-style editor in Firefox, connected with no token pasted: list → read → edit → summary');
 
   await runChat('generic', 'Write NOTES.md.');
   assert.equal(fs.readFileSync(path.join(ws, 'NOTES.md'), 'utf8'), '# Notes\n- written by the web AI\n');
