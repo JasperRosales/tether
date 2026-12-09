@@ -32,7 +32,7 @@ and covers the rest, including loading the browser extension (**Tether: Set Up B
 ```sh
 cargo install --path .                      # the server, into ~/.cargo/bin
 python3 scripts/build-vsix.py               # the VS Code extension (uses tether from PATH)
-code --install-extension dist/tether-vscode-0.1.0.vsix
+code --install-extension dist/tether-web-ai-0.1.1.vsix
 ```
 
 Then load `browser-extension/` in a Chromium browser: open `chrome://extensions`, turn on **Developer mode**, click

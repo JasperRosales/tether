@@ -1,8 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+First Marketplace release. The extension ID is `jasperrosales.tether-web-ai` (`tether-vscode` was already taken).
+
 ## 0.1.0
 
-First release.
+First release (GitHub only).
 
 - Server bundled for Windows, macOS and Linux (x64 and ARM), with file, search and command tools sandboxed to the workspace
 - Browser extension for ChatGPT, Claude, Gemini, Google AI Studio, DeepSeek, Grok, Qwen and Le Chat, set up from VS Code

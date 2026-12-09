@@ -6,7 +6,7 @@
 
 The browser extension is always bundled. Releases are packaged by
 .github/workflows/publish.yml with the official vsce instead. Install with:
-    code --install-extension dist/tether-vscode-<version>[-<target>].vsix
+    code --install-extension dist/tether-web-ai-<version>[-<target>].vsix
 """
 import argparse
 import json

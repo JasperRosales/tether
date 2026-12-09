@@ -57,7 +57,7 @@ jobs:
           cp -r browser-extension vscode-extension/browser-extension
           cd vscode-extension
           for t in ${{ matrix.target }} ${{ matrix.also }}; do
-            npx --yes @vscode/vsce@latest package --target "$t" --out "../dist/tether-vscode-$t.vsix"
+            npx --yes @vscode/vsce@latest package --target "$t" --out "../dist/tether-web-ai-$t.vsix"
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -80,7 +80,7 @@ jobs:
           (cd browser-extension && zip -qr ../dist/tether-browser-extension.zip .)
           cp -r browser-extension vscode-extension/browser-extension
           cd vscode-extension
-          npx --yes @vscode/vsce@latest package --out ../dist/tether-vscode-universal.vsix
+          npx --yes @vscode/vsce@latest package --out ../dist/tether-web-ai-universal.vsix
       - uses: actions/upload-artifact@v4
         with:
           name: build-universal
