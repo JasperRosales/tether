@@ -27,14 +27,16 @@ pub fn shell_name() -> &'static str {
 
 fn shell(command: &str) -> Command {
     let mut cmd = if cfg!(windows) {
-        let mut c = Command::new("powershell");
-        c.args(["-NoProfile", "-NonInteractive", "-Command", command]);
-        c
+        Command::new("powershell")
     } else {
-        let mut c = Command::new(if shell_name() == "bash" { "/bin/bash" } else { "/bin/sh" });
-        c.args(["-c", command]);
-        c
+        Command::new(if shell_name() == "bash" { "/bin/bash" } else { "/bin/sh" })
     };
+    if cfg!(windows) {
+        cmd.args(["-NoProfile", "-NonInteractive", "-Command", command]);
+    } else {
+        cmd.args(["-c", command]);
+    }
+    // Its own process group, so a timeout can stop everything it started.
     #[cfg(unix)]
     cmd.process_group(0);
     cmd
