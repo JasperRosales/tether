@@ -6,9 +6,16 @@
   "permissions": ["storage", "scripting", "activeTab"],
   "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
   "optional_host_permissions": ["https://*/*"],
-  "background": { "service_worker": "background.js" },
+  "background": { "service_worker": "background.js", "scripts": ["background.js"] },
   "action": { "default_popup": "popup/popup.html", "default_title": "Tether" },
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tether-web-ai@jasperrosales",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
   "content_scripts": [
     {
       "matches": [
@@ -24,6 +31,22 @@
       ],
       "js": ["src/sites.js", "src/parse.js", "src/client.js", "src/dom.js", "src/panel.js", "src/agent.js"],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*",
+        "https://aistudio.google.com/*",
+        "https://chat.deepseek.com/*",
+        "https://grok.com/*",
+        "https://chat.qwen.ai/*",
+        "https://chat.mistral.ai/*"
+      ],
+      "js": ["src/page.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
     }
   ]
 }

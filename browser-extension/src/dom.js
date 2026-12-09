@@ -74,12 +74,30 @@
     // Rich editors (ProseMirror, Quill, Lexical) handle a paste event best:
     // they keep the line breaks, and some turn long text into an attachment.
     caretToEnd(el);
+    const inPage = pasteInPage(text);
+    if (inPage === 'handled') return;
+    if (inPage === 'ignored') return void typeText(el, text);
     const data = new DataTransfer();
     data.setData('text/plain', text);
     const paste = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
     el.dispatchEvent(paste);
     await sleep(150);
     if (paste.defaultPrevented) return;
+    typeText(el, text);
+  }
+
+  // Paste from the page's own world (src/page.js): in Firefox a paste built
+  // here arrives empty. 'handled', 'ignored', or undefined without page.js.
+  function pasteInPage(text) {
+    let answer;
+    const hear = (e) => (answer = String(e.detail));
+    document.addEventListener('tether:pasted', hear);
+    document.dispatchEvent(new CustomEvent('tether:paste', { detail: text }));
+    document.removeEventListener('tether:pasted', hear);
+    return answer;
+  }
+
+  function typeText(el, text) {
     if (document.execCommand('insertText', false, text)) return;
     el.textContent += text;
     el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
