@@ -14,10 +14,12 @@
       id: 'chatgpt',
       name: 'ChatGPT',
       hosts: ['chatgpt.com', 'chat.openai.com'],
-      reply: '[data-message-author-role="assistant"]',
-      input: '#prompt-textarea, div.ProseMirror[contenteditable="true"]',
-      send: 'button[data-testid="send-button"], #composer-submit-button, button[aria-label="Send prompt"]',
-      stop: 'button[data-testid="stop-button"], button[aria-label="Stop streaming"]',
+      // Older markup first, then the redesign of late 2026 (data-message-role,
+      // a plain textarea, and one submit button relabelled Send/Stop).
+      reply: '[data-message-author-role="assistant"], [data-message-role="assistant"]',
+      input: '#prompt-textarea, div.ProseMirror[contenteditable="true"], textarea[data-mobile-composer-prompt], textarea[name="prompt"]',
+      send: 'button[data-testid="send-button"], #composer-submit-button, button[aria-label="Send prompt"], button[data-composer-submit][aria-label="Send message"]',
+      stop: 'button[data-testid="stop-button"], button[aria-label="Stop streaming"], button[aria-label="Stop generating"]',
     },
     {
       id: 'claude',

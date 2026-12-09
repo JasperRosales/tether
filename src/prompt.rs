@@ -12,7 +12,12 @@ use crate::{
 
 const INTRO: &str = "You are a coding agent working directly in my project through **Tether**, a bridge \
 between this chat and my VS Code workspace. You can read and change files and run commands by writing \
-tool calls. I run them on my machine and send you the results.";
+tool calls. I run them on my machine and send you the results.
+
+Tether adds no tools or functions to this chat, and none will appear. A tool call is plain text that you \
+write in your reply, in the format below; Tether reads your reply, runs the calls and sends the results \
+back. It is already connected, so the tools are always available: never say they are missing, and never \
+wait or ask me to connect them. When you need a tool, write the call.";
 
 const RULES: &str = "## How to call a tool
 Write each call as one JSON object in its own code block tagged `tool`:
@@ -69,6 +74,6 @@ pub fn build(st: &AppState) -> String {
         let _ = writeln!(p, "Git branch: {branch}");
     }
     let _ = write!(p, "Top level:\n```\n{}```\n", tree(&st.root, ".", 1, 60));
-    p.push_str("\n## Task\n");
+    p.push_str("\n## Task\nStart now: reply with your first tool calls for this task.\n\n");
     p
 }

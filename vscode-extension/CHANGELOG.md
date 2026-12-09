@@ -5,6 +5,8 @@
 - The browser extension connects by itself: no access token to copy and paste. When the server starts, it leaves its
   token and port in `~/.tether/browser-extension`, where the extension installed by **Set Up Browser Extension** reads
   them. A browser extension loaded from another folder still takes a pasted token.
+- Works with ChatGPT's redesigned page: Tether found no replies there, so tool calls never ran.
+- The setup prompt says plainly that tool calls are text the AI writes, so web AIs stop waiting for tools to appear.
 
 ## 0.1.2
 
