@@ -1,0 +1,145 @@
+# Builds the VS Code extension with the tether server bundled for each
+# platform, plus a universal fallback without it.
+#   - Push a tag like v0.1.0: builds, creates a GitHub release, publishes to
+#     the VS Code Marketplace (Trusted Publishing, no token) and, if the
+#     OVSX_PAT secret is set, to Open VSX.
+#   - Run it by hand (Actions → Publish → Run workflow) to only build the
+#     packages, or tick "publish" to also publish them.
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to the Marketplace (otherwise only build)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x64, also: alpine-x64, os: ubuntu-latest, rust: x86_64-unknown-linux-musl }
+          - { target: linux-arm64, also: alpine-arm64, os: ubuntu-24.04-arm, rust: aarch64-unknown-linux-musl }
+          - { target: darwin-x64, os: macos-latest, rust: x86_64-apple-darwin }
+          - { target: darwin-arm64, os: macos-latest, rust: aarch64-apple-darwin }
+          - { target: win32-x64, os: windows-latest, rust: x86_64-pc-windows-msvc }
+          - { target: win32-arm64, os: windows-latest, rust: aarch64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust }}
+      - name: musl tools
+        if: contains(matrix.rust, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build tether
+        run: cargo build --release --locked --target ${{ matrix.rust }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Package
+        shell: bash
+        run: |
+          exe=tether; [[ "${{ matrix.target }}" == win32-* ]] && exe=tether.exe
+          mkdir -p vscode-extension/bin dist
+          cp "target/${{ matrix.rust }}/release/$exe" vscode-extension/bin/
+          cp "target/${{ matrix.rust }}/release/$exe" "dist/tether-${{ matrix.target }}${exe#tether}"
+          cp -r browser-extension vscode-extension/browser-extension
+          cd vscode-extension
+          for t in ${{ matrix.target }} ${{ matrix.also }}; do
+            npx --yes @vscode/vsce@latest package --target "$t" --out "../dist/tether-vscode-$t.vsix"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.target }}
+          path: dist/*
+
+  universal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The tag must match the extension's version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "v$(node -p "require('./vscode-extension/package.json').version")" = "${{ github.ref_name }}"
+      - name: Package (no bundled server; for other platforms)
+        run: |
+          mkdir -p dist
+          (cd browser-extension && zip -qr ../dist/tether-browser-extension.zip .)
+          cp -r browser-extension vscode-extension/browser-extension
+          cd vscode-extension
+          npx --yes @vscode/vsce@latest package --out ../dist/tether-vscode-universal.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-universal
+          path: dist/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, universal]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/* --repo "${{ github.repository }}" --title "Tether ${{ github.ref_name }}" --generate-notes
+
+  marketplace:
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
+    needs: [build, universal]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish to the VS Code Marketplace (Trusted Publishing)
+        run: npx --yes @vscode/vsce@latest publish --oidc --packagePath dist/*.vsix
+
+  openvsx:
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
+    needs: [build, universal]
+    runs-on: ubuntu-latest
+    env:
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+    steps:
+      - uses: actions/setup-node@v4
+        if: env.OVSX_PAT != ''
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        if: env.OVSX_PAT != ''
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish to Open VSX (Cursor, Windsurf, VSCodium)
+        if: env.OVSX_PAT != ''
+        run: |
+          npx --yes ovsx create-namespace jasperrosales -p "$OVSX_PAT" || true
+          for f in dist/*.vsix; do npx --yes ovsx publish --packagePath "$f" -p "$OVSX_PAT"; done
+      - if: env.OVSX_PAT == ''
+        run: echo "No OVSX_PAT secret, so Open VSX was skipped."

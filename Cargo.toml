@@ -1,0 +1,25 @@
+[package]
+name = "tether"
+version = "0.1.0"
+edition = "2024"
+description = "Let a free web AI chat (ChatGPT, Claude, Gemini, …) work in your VS Code workspace through MCP-style tools"
+readme = "README.md"
+license = "MIT"
+repository = "https://github.com/JasperRosales/tether"
+
+[dependencies]
+anyhow = "1"
+axum = "0.8"
+clap = { version = "4", features = ["derive"] }
+globset = "0.4"
+ignore = "0.4"
+rand = "0.9"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+similar = "2"
+tokio = { version = "1", features = ["full"] }
+
+[profile.release]
+strip = true
+lto = "thin"

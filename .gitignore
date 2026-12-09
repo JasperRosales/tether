@@ -1,0 +1,6 @@
+target/
+dist/
+node_modules/
+*.vsix
+vscode-extension/bin/
+vscode-extension/browser-extension/

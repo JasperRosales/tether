@@ -1,0 +1,132 @@
+<!doctype html>
+<!-- A stand-in chat site for tests. ?mode=chatgpt copies ChatGPT's markup (a
+     contenteditable input, reply selectors, stop button); ?mode=generic is an
+     unknown site with a textarea and no stop button. A scripted "AI" streams
+     replies containing tool calls and checks the results it gets back. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Mock chat</title>
+    <style>
+      body { font: 14px system-ui; margin: 0; background: #212121; color: #ececec; }
+      main { max-width: 760px; margin: 0 auto; padding: 16px 16px 160px; }
+      [data-message-author-role], .msg { padding: 10px 14px; margin: 10px 0; border-radius: 10px; white-space: pre-wrap; }
+      [data-message-author-role="user"], .msg.user { background: #303030; }
+      pre { background: #0d0d0d; color: #eee; padding: 8px; border-radius: 6px; white-space: pre-wrap; }
+      footer { position: fixed; bottom: 0; left: 0; right: 0; background: #2a2a2a; padding: 12px; display: flex; gap: 8px; }
+      #prompt-textarea, textarea { flex: 1; min-height: 40px; border: 1px solid #555; padding: 8px; background: #303030; color: #ececec; }
+    </style>
+  </head>
+  <body>
+    <main id="thread"></main>
+    <footer id="composer"></footer>
+    <script>
+      const mode = new URLSearchParams(location.search).get('mode') || 'chatgpt';
+      const chatgpt = mode === 'chatgpt';
+      if (chatgpt) document.documentElement.dataset.tetherSite = 'chatgpt';
+      const KEY = `mock-chat-${mode}`;
+      const thread = document.getElementById('thread');
+      const composer = document.getElementById('composer');
+      window.transcript = JSON.parse(localStorage.getItem(KEY) || '[]');
+
+      // ---- composer ----
+      let input, send, stop;
+      if (chatgpt) {
+        input = Object.assign(document.createElement('div'), { id: 'prompt-textarea', contentEditable: 'true', className: 'ProseMirror' });
+        input.addEventListener('paste', (e) => {
+          e.preventDefault();
+          input.append(document.createTextNode(e.clipboardData.getData('text/plain')));
+          sync();
+        });
+        input.addEventListener('input', sync);
+        send = Object.assign(document.createElement('button'), { textContent: 'Send' });
+        send.dataset.testid = 'send-button';
+        stop = Object.assign(document.createElement('button'), { textContent: 'Stop' });
+        stop.dataset.testid = 'stop-button';
+        stop.style.display = 'none';
+        composer.append(input, send, stop);
+      } else {
+        const form = document.createElement('form');
+        form.style.cssText = 'display:flex;gap:8px;flex:1';
+        input = document.createElement('textarea');
+        input.addEventListener('input', sync);
+        send = Object.assign(document.createElement('button'), { type: 'submit', textContent: '➤' });
+        send.setAttribute('aria-label', 'Send');
+        form.append(input, send);
+        form.addEventListener('submit', (e) => e.preventDefault());
+        composer.append(form);
+      }
+      const value = () => (chatgpt ? input.textContent : input.value);
+      function sync() { send.disabled = !value().trim(); }
+      sync();
+      send.addEventListener('click', () => {
+        const text = value();
+        if (!text.trim()) return;
+        if (chatgpt) input.textContent = ''; else input.value = '';
+        sync();
+        add('user', text);
+        respond(text);
+      });
+
+      // ---- rendering ----
+      function render(el, text) {
+        el.replaceChildren();
+        text.split(/```(?:tool)?\n?/).forEach((part, i) => {
+          if (i % 2) {
+            const pre = document.createElement('pre');
+            pre.append(Object.assign(document.createElement('code'), { textContent: part }));
+            el.append(pre);
+          } else if (part.trim()) {
+            el.append(Object.assign(document.createElement('p'), { textContent: part.trim() }));
+          }
+        });
+      }
+      function bubble(role) {
+        const el = document.createElement('div');
+        if (chatgpt) el.dataset.messageAuthorRole = role; else el.className = `msg ${role}`;
+        thread.append(el);
+        return el;
+      }
+      function add(role, text, save = true) {
+        const el = bubble(role);
+        if (role === 'user') el.textContent = text; else render(el, text);
+        if (save) {
+          transcript.push({ role, text });
+          localStorage.setItem(KEY, JSON.stringify(transcript));
+        }
+      }
+      for (const m of transcript) add(m.role, m.text, false);
+
+      // ---- the scripted AI ----
+      const replies = {
+        chatgpt: [
+          (u) => u.includes('## Task') && 'I will look around first.\n\n```tool\n{"name": "list_files", "arguments": {}}\n```\n\n```tool\n{"name": "read_file", "arguments": {"path": "src/app.js"}}\n```',
+          (u) => u.includes('[tether] 2 tool results') && u.includes('const greeting') && u.includes('app.js') &&
+            'Now the change.\n\n```tool\n{"name": "edit_file", "arguments": {"path": "src/app.js", "old_string": "\\"hello\\"", "new_string": "\\"hello from the web AI\\""}}\n```',
+          (u) => u.includes('edit_file src/app.js → ok') && 'Done. The greeting now says hello from the web AI.',
+        ],
+        generic: [
+          (u) => u.includes('## Task') && 'Writing the notes file.\n\n```tool\n{"name": "write_file", "arguments": {"path": "NOTES.md", "content": "# Notes\n- written by the web AI\n"}}\n```',
+          (u) => u.includes('write_file NOTES.md → ok') && 'Checking it.\n\n```tool\n{"name": "run_command", "arguments": {"command": "cat NOTES.md"}}\n```',
+          (u) => u.includes('written by the web AI') && u.includes('exit code 0') && 'All done.',
+        ],
+      }[mode];
+      function respond(userText) {
+        const round = transcript.filter((m) => m.role === 'assistant').length;
+        const script = replies[round];
+        const full = (script && script(userText)) || `UNEXPECTED at round ${round}: ${userText.slice(0, 300)}`;
+        const el = bubble('assistant');
+        if (stop) { stop.style.display = ''; send.style.display = 'none'; }
+        let shown = 0;
+        setTimeout(function step() {
+          shown = Math.min(full.length, shown + 9);
+          render(el, full.slice(0, shown));
+          if (shown < full.length) return void setTimeout(step, 90);
+          if (stop) { stop.style.display = 'none'; send.style.display = ''; }
+          transcript.push({ role: 'assistant', text: full });
+          localStorage.setItem(KEY, JSON.stringify(transcript));
+        }, 400);
+      }
+    </script>
+  </body>
+</html>

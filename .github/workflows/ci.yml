@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Rust tests
+        run: cargo test --locked
+      - name: Build the server for the JS tests
+        run: cargo build --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tool-call parsing
+        run: node --test tests/parse.test.mjs
+      - name: VS Code extension against the server
+        run: node tests/vscode-harness.cjs
+      - name: Install Playwright
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Browser extension end to end
+        run: node tests/e2e/run.cjs

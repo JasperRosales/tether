@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tether</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img class="mark" src="../icons/32.png" width="22" height="22" alt="" />
+      <b>Tether</b>
+      <span id="dot" class="dot"></span>
+    </header>
+
+    <section>
+      <p id="status" class="status">Checking tether…</p>
+      <label>Token <input id="token" type="text" placeholder="tth_… (run: tether token)" /></label>
+      <div class="row">
+        <label class="grow">Port <input id="port" type="number" min="1" max="65535" value="7720" /></label>
+        <button id="save" class="primary">Save &amp; test</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>This site</h2>
+      <p id="siteInfo" class="muted">…</p>
+      <button id="enable" class="hidden">Enable Tether on this site</button>
+    </section>
+
+    <section>
+      <h2>Manual mode (any chat)</h2>
+      <p class="muted">Copy the setup prompt into any AI chat. Paste its reply here to run the tool calls; the results are copied for you to paste back.</p>
+      <div class="row">
+        <button id="copyPrompt">Copy setup prompt</button>
+      </div>
+      <textarea id="reply" rows="4" placeholder="Paste the AI's reply here"></textarea>
+      <div class="row">
+        <button id="run" class="primary">Run tool calls</button>
+        <span id="runInfo" class="muted"></span>
+      </div>
+      <textarea id="results" rows="4" readonly placeholder="Results appear here"></textarea>
+    </section>
+
+    <script src="../src/parse.js"></script>
+    <script src="../src/client.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
