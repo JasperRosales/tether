@@ -2,7 +2,7 @@
   "name": "tether-web-ai",
   "displayName": "Tether: Free Web AI Agent for VS Code",
   "description": "Turn a free ChatGPT, Claude or Gemini chat into a coding agent for your workspace. It reads, edits and runs commands while you approve every change in a diff.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "jasperrosales",
   "license": "MIT",
   "icon": "icon.png",

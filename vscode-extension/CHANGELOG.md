@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3
 
 - The browser extension connects by itself: no access token to copy and paste. When the server starts, it leaves its
   token and port in `~/.tether/browser-extension`, where the extension installed by **Set Up Browser Extension** reads

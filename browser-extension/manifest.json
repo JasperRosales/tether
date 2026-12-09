@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tether: web AI ↔ VS Code",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Lets ChatGPT, Claude, Gemini and other web chats run tools in your VS Code workspace through the local tether server.",
   "permissions": ["storage", "scripting", "activeTab"],
   "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
