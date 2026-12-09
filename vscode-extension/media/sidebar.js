@@ -132,8 +132,7 @@
     const small = (text, command) => h('button', { class: 'secondary small', onclick: run(command) }, text);
     parts.steps.replaceChildren(
       step(1, linked, 'Browser extension', 'Puts the Tether panel on chat sites', small('Set up', 'tether.setupBrowser')),
-      step(2, linked, 'Access token', 'Paste it into the panel once', small('Copy', 'tether.copyToken')),
-      step(3, linked, 'Open a chat', 'Type a task, press Start task'),
+      step(2, linked, 'Open a chat', 'The panel connects by itself. Type a task, press Start task'),
       h(
         'div',
         { class: 'sites' },

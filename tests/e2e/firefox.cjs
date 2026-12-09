@@ -15,7 +15,6 @@ const TETHER_PORT = 7725;
 const SITE_PORT = 7733;
 const BIDI_PORT = 9233;
 const ADDON_ID = 'tether-web-ai@jasperrosales';
-const UUID = '6f1d2c4e-8b7a-4c3d-9e2f-1a2b3c4d5e6f';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const work = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'tether-ff-'));
@@ -30,9 +29,13 @@ const ext = path.join(work, 'ext');
 fs.cpSync(process.env.EXT_SRC || path.join(ROOT, 'browser-extension'), ext, { recursive: true });
 const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
 for (const scripts of manifest.content_scripts) scripts.matches.push('http://127.0.0.1/*');
-// Firefox's automation won't open extension pages unless they're web-accessible.
-manifest.web_accessible_resources = [{ resources: ['popup/*'], matches: ['<all_urls>'] }];
 fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest, null, 2));
+// Automation can't open extension pages itself, so this copy opens its popup
+// page in a tab when it's installed.
+fs.appendFileSync(
+  path.join(ext, 'background.js'),
+  "\nchrome.runtime.onInstalled.addListener(() => chrome.tabs.create({ url: chrome.runtime.getURL('popup/popup.html') }));\n"
+);
 
 const profile = path.join(work, 'profile');
 fs.mkdirSync(profile);
@@ -41,7 +44,6 @@ const prefs = {
   'browser.shell.checkDefaultBrowser': false,
   'datareporting.policy.dataSubmissionEnabled': false,
   'toolkit.telemetry.reportingpolicy.firstRun': false,
-  'extensions.webextensions.uuids': JSON.stringify({ [ADDON_ID]: UUID }),
   'devtools.console.stdout.content': true,
 };
 fs.writeFileSync(
@@ -184,14 +186,16 @@ let firefox;
   assert.equal(extension, ADDON_ID);
   console.log(`✓ Firefox loaded the extension (${extension})`);
 
-  ({ contexts: [{ context }] } = await bidi('browsingContext.getTree', {}));
-  await bidi('browsingContext.setViewport', { context, viewport: { width: 1100, height: 760 } });
-
-  // Settings through the popup, as a user would. Automation can't open an
-  // extension page itself, so a web page navigates there.
-  await go(`http://127.0.0.1:${SITE_PORT}/?mode=generic`);
-  await evaluate((u) => location.assign(u), `moz-extension://${UUID}/popup/popup.html`);
-  await until(() => location.protocol === 'moz-extension:' && !!document.getElementById('save'), 'the popup page');
+  // Settings through the popup, as a user would: find the tab it opened.
+  let popupTab;
+  for (let i = 0; i < 50 && !popupTab; i++) {
+    const { contexts } = await bidi('browsingContext.getTree', {});
+    popupTab = contexts.find((c) => c.url.startsWith('moz-extension://') && c.url.endsWith('/popup/popup.html'));
+    if (!popupTab) await sleep(200);
+  }
+  assert.ok(popupTab, 'the extension opened its popup page');
+  context = popupTab.context;
+  await until(() => !!document.getElementById('save'), 'the popup page');
   const granted = await evaluate(() => chrome.permissions.contains({ origins: ['http://127.0.0.1/*'] }));
   assert.ok(granted, 'Firefox granted access to the local tether server');
   await evaluate(
@@ -207,6 +211,10 @@ let firefox;
   assert.match(await evaluate(() => document.getElementById('status').textContent), /workspace my-app · VS Code connected/);
   await shot('firefox-popup.png');
   console.log('✓ popup saved the token and reached tether');
+
+  await bidi('browsingContext.close', { context: popupTab.context });
+  ({ contexts: [{ context }] } = await bidi('browsingContext.getTree', {}));
+  await bidi('browsingContext.setViewport', { context, viewport: { width: 1100, height: 760 } });
 
   await runChat('chatgpt', 'Change the greeting.');
   assert.match(fs.readFileSync(path.join(ws, 'src/app.js'), 'utf8'), /"hello from the web AI"/);

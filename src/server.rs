@@ -11,7 +11,7 @@ use axum::{
 };
 use serde_json::{Value, json};
 
-use crate::{VERSION, activity, bridge, mcp, prompt, state::Shared, vscode};
+use crate::{VERSION, activity, bridge, config, mcp, prompt, state::Shared, vscode};
 
 pub async fn run(st: Shared) -> Result<()> {
     let app = Router::new()
@@ -31,6 +31,10 @@ pub async fn run(st: Shared) -> Result<()> {
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", st.port))
         .await
         .with_context(|| format!("could not listen on 127.0.0.1:{} — is tether already running? (try --port)", st.port))?;
+    // Only once the port is ours, so the extension never gets one nobody serves.
+    if let Err(e) = config::share_with_browser(&config::browser_dir(), &st.token, st.port) {
+        eprintln!("  could not hand the token to the browser extension: {e:#}");
+    }
 
     let hub = st.hub.clone();
     tokio::spawn(async move {

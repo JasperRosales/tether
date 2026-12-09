@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The browser extension connects by itself: no access token to copy and paste. When the server starts, it leaves its
+  token and port in `~/.tether/browser-extension`, where the extension installed by **Set Up Browser Extension** reads
+  them. A browser extension loaded from another folder still takes a pasted token.
+
 ## 0.1.2
 
 - A Tether sidebar in the Activity Bar: server, VS Code and chat-tab status, setup steps, links to the chat sites, the

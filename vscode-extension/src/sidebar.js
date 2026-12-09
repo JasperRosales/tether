@@ -18,7 +18,6 @@ const COMMANDS = new Set([
   'tether.start',
   'tether.stop',
   'tether.setupBrowser',
-  'tether.copyToken',
   'tether.copyPrompt',
   'tether.showLog',
   'tether.accept',

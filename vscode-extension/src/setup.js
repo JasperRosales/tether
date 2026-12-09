@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const vscode = require('vscode');
+const { readToken } = require('./client');
 
 const REPO = 'https://github.com/JasperRosales/tether';
 const EXE = process.platform === 'win32' ? 'tether.exe' : 'tether';
@@ -59,7 +60,19 @@ function copyBrowserExtension(context) {
   const dest = browserCopy();
   fs.mkdirSync(dest, { recursive: true });
   fs.cpSync(src, dest, { recursive: true, force: true });
+  shareConnection(dest);
   return dest;
+}
+
+// The browser extension reads the token and port from connection.json in its
+// own folder, so nothing has to be pasted. tether rewrites the file each time
+// it starts; writing it here also covers a server that is already running.
+function shareConnection(dest) {
+  const file = path.join(dest, 'connection.json');
+  const token = readToken();
+  if (!token || fs.existsSync(file)) return;
+  const port = vscode.workspace.getConfiguration('tether').get('port', 7720);
+  fs.writeFileSync(file, JSON.stringify({ token, port }, null, 2) + '\n', { mode: 0o600 });
 }
 
 async function setupBrowser(context) {
@@ -82,13 +95,11 @@ async function setupBrowser(context) {
         '1. In Chrome, Edge, Brave or another Chromium browser, open the Extensions page (chrome://extensions).\n' +
         '2. Turn on Developer mode.\n' +
         '3. Click "Load unpacked" and choose that folder.\n\n' +
-        'Then open ChatGPT, Claude or Gemini: the Tether panel appears at the top right. Paste the access token into it once.',
+        'Then open ChatGPT, Claude or Gemini: the Tether panel appears at the top right and connects to tether by itself.',
     },
-    'Show Folder',
-    'Copy Access Token'
+    'Show Folder'
   );
   if (pick === 'Show Folder') vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(dest));
-  if (pick === 'Copy Access Token') vscode.commands.executeCommand('tether.copyToken');
 }
 
 // After this extension updates, refresh the copy the browser loads.

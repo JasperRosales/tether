@@ -18,8 +18,11 @@ const shots = process.env.SHOTS || work;
 fs.mkdirSync(path.join(ws, 'src'), { recursive: true });
 fs.writeFileSync(path.join(ws, 'src', 'app.js'), 'const greeting = "hello";\nconsole.log(greeting);\n');
 
-// The extension only runs on chat sites; let this copy run on the mock too.
-const ext = path.join(work, 'ext');
+// Installed where the VS Code extension puts it, in a home of the test's own,
+// so the server hands it the token. It only runs on chat sites; let this copy
+// run on the mock too.
+const home = path.join(work, 'home');
+const ext = path.join(home, '.tether', 'browser-extension');
 fs.cpSync(path.join(ROOT, 'browser-extension'), ext, { recursive: true });
 const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
 manifest.content_scripts[0].matches.push('http://127.0.0.1/*');
@@ -33,9 +36,11 @@ const site = http
   .listen(SITE_PORT, '127.0.0.1');
 
 const bin = path.join(ROOT, 'target', 'debug', 'tether');
-const token = execFileSync(bin, ['token']).toString().trim();
+const env = { ...process.env, HOME: home, USERPROFILE: home };
+const token = execFileSync(bin, ['token'], { env }).toString().trim();
 const server = spawn(bin, ['--root', ws, '--port', String(TETHER_PORT), '--approve', 'never'], {
   stdio: ['ignore', 'ignore', 'pipe'],
+  env,
 });
 let serverLog = '';
 server.stderr.on('data', (d) => (serverLog += d));
@@ -121,16 +126,17 @@ let ctx;
   worker ??= await ctx.waitForEvent('serviceworker');
   const extId = worker.url().split('/')[2];
 
-  // Settings through the popup, as a user would.
+  // Nothing pasted: the server left its token and port beside the extension.
   const popup = await ctx.newPage();
+  const connected = () =>
+    popup.waitForFunction(() => document.getElementById('status').textContent.startsWith('Connected'), null, { timeout: 5000 });
   await popup.goto(`chrome-extension://${extId}/popup/popup.html`);
-  await popup.fill('#token', token);
-  await popup.fill('#port', String(TETHER_PORT));
-  await popup.click('#save');
-  await popup.waitForFunction(() => document.getElementById('status').textContent.startsWith('Connected'), null, { timeout: 5000 });
+  await connected();
   assert.match(await popup.textContent('#status'), /workspace my-app · VS Code connected/);
-  await popup.screenshot({ path: path.join(shots, 'e2e-popup.png') });
-  console.log('✓ popup saved the token and reached tether');
+  assert.ok(await popup.isVisible('#auto'), 'popup says the token is shared');
+  assert.ok(!(await popup.isVisible('#token')), 'no token field to fill');
+  await popup.screenshot({ path: path.join(shots, 'e2e-popup-auto.png') });
+  console.log('✓ the extension connected by itself, with no token pasted');
 
   const a = await runChat(ctx, 'chatgpt', 'Change the greeting.');
   assert.match(fs.readFileSync(path.join(ws, 'src/app.js'), 'utf8'), /"hello from the web AI"/);
@@ -138,6 +144,19 @@ let ctx;
   console.log('✓ ChatGPT-style site: list → read → edit → summary, all automatic');
   await reloadDoesNotRerun(a.page);
   console.log('✓ reloading an old chat does not re-run its tool calls');
+
+  // Loaded from any other folder there is no connection.json: paste the token.
+  fs.rmSync(path.join(ext, 'connection.json'));
+  await popup.waitForTimeout(2500); // past the background's 2 s cache
+  await popup.reload();
+  await popup.waitForFunction(() => /paste the token/.test(document.getElementById('status').textContent), null, { timeout: 5000 });
+  await popup.fill('#token', token);
+  await popup.fill('#port', String(TETHER_PORT));
+  await popup.click('#save');
+  await connected();
+  assert.ok(!(await popup.isVisible('#auto')));
+  await popup.screenshot({ path: path.join(shots, 'e2e-popup.png') });
+  console.log('✓ without connection.json, the popup takes a pasted token');
 
   await runChat(ctx, 'generic', 'Write NOTES.md.');
   assert.equal(fs.readFileSync(path.join(ws, 'NOTES.md'), 'utf8'), '# Notes\n- written by the web AI\n');

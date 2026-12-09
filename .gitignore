@@ -4,3 +4,4 @@ node_modules/
 *.vsix
 vscode-extension/bin/
 vscode-extension/browser-extension/
+browser-extension/connection.json

@@ -25,14 +25,14 @@ icon shows a badge and the sidebar has **Accept** and **Reject** buttons.
 
 ## Get started
 
-After installing, the **Get started with Tether** walkthrough opens. It takes about two minutes:
+After installing, the **Get started with Tether** walkthrough opens. It takes about a minute:
 
 1. **Start the server**: click the Tether icon in the Activity Bar, then **Start server**.
 2. **Add the browser extension**: run **Tether: Set Up Browser Extension**. It puts the extension in
    `~/.tether/browser-extension`. Load it from your browser's Extensions page (`chrome://extensions`, Developer mode,
    **Load unpacked**). It works in Chrome, Edge, Brave, Opera and other Chromium browsers.
-3. **Connect**: run **Tether: Copy Access Token** and paste the token into the panel on the chat site.
-4. **Give it a task**: type it in the panel and press **Start task**.
+3. **Give it a task**: open a chat site. The panel there connects to the server by itself, with no token to paste.
+   Type the task and press **Start task**.
 
 ## What the AI can do
 
@@ -56,7 +56,8 @@ works with any chat: you copy and paste the prompt and the results yourself.
 ## Privacy and safety
 
 - Everything runs on your computer. The server listens on `127.0.0.1` only. It refuses requests from web pages and
-  needs your access token.
+  needs your access token. The server hands the token only to the browser extension, through a file in the
+  extension's own folder that web pages can't read.
 - The AI can only touch the open folder; paths that escape it (`..`, symlinks) are refused.
 - Files that usually hold secrets (`.env`, `*.pem`, `*.key`, SSH keys, `.npmrc`) are never sent to the chat.
 - Tether doesn't work in Restricted Mode: the folder must be trusted.

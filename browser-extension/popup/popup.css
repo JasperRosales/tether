@@ -33,3 +33,4 @@ button.primary { background: #f0a43a; border-color: #f0a43a; color: #1a1408; fon
 button.primary:hover { background: #f5b55a; }
 button:disabled { opacity: .5; cursor: default; }
 .hidden { display: none !important; }
+#manual { display: grid; gap: 8px; }

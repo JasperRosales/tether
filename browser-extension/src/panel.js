@@ -94,7 +94,7 @@ li.ok { color: #8fe0b8; } li.err { color: #ff9aa2; } li.warn { color: #f3cf7a; }
     const setup = h(
       'div',
       { class: 'setup hidden' },
-      h('p', {}, 'Run ', h('code', {}, 'tether'), ' in your project, then paste the token it prints:'),
+      h('p', {}, 'Paste the token from ', h('code', {}, 'tether token'), ':'),
       token,
       h('div', { class: 'row' }, h('span', { class: 'site' }, 'Port'), port,
         h('button', { class: 'btn primary', style: 'margin-left:auto', onclick: () => on.saveSettings({ token: token.value.trim(), port: Number(port.value) || 7720 }) }, 'Save'))

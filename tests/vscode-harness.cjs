@@ -10,6 +10,8 @@ const { execFileSync, spawn } = require('child_process');
 
 const PORT = 7722;
 const ws = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'tether-vscode-'));
+// A home of its own, so the test server never touches the real ~/.tether.
+process.env.HOME = process.env.USERPROFILE = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'tether-home-'));
 fs.mkdirSync(path.join(ws, 'src'));
 fs.writeFileSync(path.join(ws, 'src', 'app.js'), 'const greeting = "hello";\nconsole.log(greeting);\n');
 

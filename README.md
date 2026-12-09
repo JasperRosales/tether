@@ -35,16 +35,20 @@ python3 scripts/build-vsix.py               # the VS Code extension (uses tether
 code --install-extension dist/tether-web-ai-0.1.1.vsix
 ```
 
-Then load `browser-extension/` in a Chromium browser: open `chrome://extensions`, turn on **Developer mode**, click
-**Load unpacked**.
+Then run **Tether: Set Up Browser Extension** in VS Code and load the folder it names, `~/.tether/browser-extension`,
+in a Chromium browser: open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**. Loaded from
+there, the extension connects to the server by itself. You can also load `browser-extension/` straight from the repo,
+but then you paste the token (`tether token`) into its panel once.
 
 Every release on GitHub also has the server binaries, all the `.vsix` packages and a zip of the browser extension.
 
 ## Use
 
 1. Open your project in VS Code. Click the Tether icon in the Activity Bar and press **Start server** (or run `tether` in the
-   project folder). The server prints a token the first time; `tether token` prints it again.
-2. Open a chat site. The Tether panel appears at the top right. Paste the token into it once.
+   project folder).
+2. Open a chat site. The Tether panel appears at the top right and connects to the server by itself: each time the
+   server starts, it leaves its token and port in `~/.tether/browser-extension/connection.json`, where the extension
+   reads them.
 3. Type a task in the panel ("add a --verbose flag and test it") and press **Start task**. Tether sends the setup
    prompt with your task. The AI explores, edits and runs things over as many rounds as it needs. Each round, the
    panel runs the calls, pastes the results, and presses Send.
@@ -84,7 +88,9 @@ back the results it copies for you.
 - **Secrets**: `.env*`, `*.pem`, `*.key`, SSH keys, `.npmrc` and similar files are never read or searched, because
   their contents would go to the chat provider. Use `--allow-secrets` to change that.
 - **Only your machine can call the server**: it listens on 127.0.0.1 only. It needs the token, refuses requests from
-  web pages (by Origin), and checks the Host header (against DNS rebinding).
+  web pages (by Origin), and checks the Host header (against DNS rebinding). The token reaches the browser extension
+  through `connection.json` in the extension's own folder. That file isn't web-accessible, so chat sites can't read
+  it.
 - **Everything the AI reads is sent to the chat provider.** Don't use Tether on code you may not share with them.
 - Automating a chat website may break the provider's terms of service. You are driving your own logged-in session.
   Decide for yourself whether that's acceptable.
@@ -142,6 +148,7 @@ cargo build && node tests/e2e/run.cjs        # browser extension in headless Chr
 The icons are rendered from `assets/icon.svg` (and `icon-small.svg` for 16-32 px) by `node scripts/make-icons.cjs`
 (needs Playwright).
 
-The end-to-end test loads the real extension, saves the token through its popup, and runs complete agent loops on a
-mock site. The site has two modes: one copies ChatGPT's markup, the other is an unknown site with a plain textarea.
+The end-to-end test loads the real extension from a temporary `~/.tether/browser-extension`, checks that it connects
+without a pasted token, and runs complete agent loops on a mock site, the second one after pasting the token through
+the popup instead. The site has two modes: one copies ChatGPT's markup, the other is an unknown site with a plain textarea.
 It also checks that reopening an old chat doesn't run its tool calls again.

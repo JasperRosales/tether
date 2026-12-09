@@ -9,6 +9,9 @@ async function check() {
   $('status').textContent = r.ok
     ? `Connected to workspace ${r.data.workspace}${r.data.vscode ? ' · VS Code connected' : ''}`
     : r.message || r.error;
+  // Installed by VS Code, the extension gets the token from tether itself.
+  $('auto').classList.toggle('hidden', !r.auto);
+  $('manual').classList.toggle('hidden', !!r.auto);
   return r;
 }
 

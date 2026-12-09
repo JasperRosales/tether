@@ -117,7 +117,7 @@ function activate(context) {
           : { label: '$(play) Start server for this folder', cmd: 'tether.start' },
         { label: '$(globe) Set up browser extension', cmd: 'tether.setupBrowser' },
         { label: '$(copy) Copy setup prompt', description: 'for manual use in any chat', cmd: 'tether.copyPrompt' },
-        { label: '$(key) Copy access token', description: 'paste into the browser extension', cmd: 'tether.copyToken' },
+        { label: '$(key) Copy access token', description: 'only for a browser extension installed another way', cmd: 'tether.copyToken' },
         { label: '$(output) Show log', cmd: 'tether.showLog' },
       ];
       const pick = await vscode.window.showQuickPick(items, { title: status.tooltip });

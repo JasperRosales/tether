@@ -214,23 +214,12 @@
           {
             "id": "browser",
             "title": "Add the browser extension",
-            "description": "A browser extension puts the Tether panel on ChatGPT, Claude, Gemini and other chat sites.\n[Set Up Browser Extension](command:tether.setupBrowser)",
+            "description": "A browser extension puts the Tether panel on ChatGPT, Claude, Gemini and other chat sites. It connects to tether by itself.\n[Set Up Browser Extension](command:tether.setupBrowser)",
             "media": {
               "markdown": "media/walkthrough/browser.md"
             },
             "completionEvents": [
               "onCommand:tether.setupBrowser"
-            ]
-          },
-          {
-            "id": "token",
-            "title": "Connect the browser",
-            "description": "Paste the access token into the Tether panel once. It stays saved in the browser.\n[Copy Access Token](command:tether.copyToken)",
-            "media": {
-              "markdown": "media/walkthrough/token.md"
-            },
-            "completionEvents": [
-              "onCommand:tether.copyToken"
             ]
           },
           {

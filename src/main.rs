@@ -127,9 +127,17 @@ async fn serve(args: ServeArgs) -> Result<()> {
     if st.editor {
         eprintln!("  vscode     waiting for the Tether extension…");
     }
-    eprintln!(
-        "\nOpen ChatGPT, Claude, Gemini, … in a browser with the Tether extension,\n\
-         paste the token into its panel once, then press Start.\n"
-    );
+    if config::browser_dir().join("manifest.json").is_file() {
+        eprintln!(
+            "\nOpen ChatGPT, Claude, Gemini, … in a browser with the Tether extension.\n\
+             It connects by itself: type a task in its panel and press Start task.\n"
+        );
+    } else {
+        eprintln!(
+            "\nOpen ChatGPT, Claude, Gemini, … in a browser with the Tether extension.\n\
+             Installed with \"Tether: Set Up Browser Extension\" in VS Code, it connects by itself;\n\
+             installed any other way, paste the token into its panel once.\n"
+        );
+    }
     server::run(st).await
 }

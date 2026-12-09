@@ -14,10 +14,13 @@
 
     <section>
       <p id="status" class="status">Checking tether…</p>
-      <label>Token <input id="token" type="text" placeholder="tth_… (run: tether token)" /></label>
-      <div class="row">
-        <label class="grow">Port <input id="port" type="number" min="1" max="65535" value="7720" /></label>
-        <button id="save" class="primary">Save &amp; test</button>
+      <p id="auto" class="muted hidden">tether shares its token with this extension, so there is nothing to paste.</p>
+      <div id="manual" class="hidden">
+        <label>Token <input id="token" type="text" placeholder="tth_… (run: tether token)" /></label>
+        <div class="row">
+          <label class="grow">Port <input id="port" type="number" min="1" max="65535" value="7720" /></label>
+          <button id="save" class="primary">Save &amp; test</button>
+        </div>
       </div>
     </section>
 

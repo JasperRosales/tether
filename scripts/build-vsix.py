@@ -71,7 +71,7 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         if f.is_file() and not {"node_modules", "bin", "browser-extension"} & set(f.relative_to(SRC).parts[:1]):
             z.write(f, "extension/" + f.relative_to(SRC).as_posix())
     for f in sorted((ROOT / "browser-extension").rglob("*")):
-        if f.is_file():
+        if f.is_file() and f.name != "connection.json":  # holds a token when tether wrote one here
             z.write(f, "extension/browser-extension/" + f.relative_to(ROOT / "browser-extension").as_posix())
     if args.binary:
         name = "tether.exe" if args.target.startswith("win32") else "tether"
