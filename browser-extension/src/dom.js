@@ -25,17 +25,23 @@
   }
 
   const isInput = (el) => !!el.closest('textarea, [contenteditable="true"]');
+  // Pages that show the user's own message as Markdown turn the setup
+  // prompt's example into a real code block; it is not the AI's.
+  const isUsers = (el) => !!T.GENERIC?.user && !!el.closest(T.GENERIC.user);
 
   function replies(site) {
     return outermost(all(site.reply)).filter((el) => !isInput(el));
   }
 
-  // Code blocks in a reply (or anywhere under `root`), as plain text.
+  // Code blocks in a reply (or anywhere under `root`), as plain text: <pre>
+  // blocks, and code blocks some pages render without a <pre>.
   function codeTexts(root) {
-    const pres = all('pre', root).filter((p) => !isInput(p));
-    if (pres.length) return pres.map((p) => (p.querySelector('code') || p).textContent);
+    const ok = (el) => !isInput(el) && !isUsers(el);
+    const blocks = all('pre, code[data-language], [data-code-block] code', root)
+      .filter((el) => ok(el) && !(el.tagName === 'CODE' && el.parentElement.closest('pre')));
+    if (blocks.length) return blocks.map((b) => (b.tagName === 'PRE' ? b.querySelector('code') || b : b).textContent);
     return all('code', root)
-      .filter((c) => !isInput(c))
+      .filter(ok)
       .map((c) => c.textContent)
       .filter((t) => t.includes('{'));
   }

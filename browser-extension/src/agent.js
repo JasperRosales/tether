@@ -58,7 +58,8 @@
     if (!calls.length && !snap.generic) {
       calls = T.parse.extractCalls([snap.el.innerText || snap.el.textContent], S.tools);
     }
-    return calls.map((c, i) => ({ ...c, key: `${snap.index}|${i}|${T.parse.hash(c.raw)}` }));
+    const id = (site.replyKey && !snap.generic && site.replyKey(snap.el)) || snap.index;
+    return calls.map((c, i) => ({ ...c, key: `${id}|${i}|${T.parse.hash(c.raw)}` }));
   }
 
   // Mark every call already on the page as handled, so opening an old chat

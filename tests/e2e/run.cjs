@@ -58,7 +58,7 @@ async function fakeVsCode() {
   }
 }
 
-async function runChat(ctx, mode, task) {
+async function runChat(ctx, mode, task, replies = 3) {
   const page = await ctx.newPage();
   const logs = [];
   page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));
@@ -69,7 +69,7 @@ async function runChat(ctx, mode, task) {
 
   // The user pastes the setup prompt and a task, and sends it themselves.
   const prompt = await (await fetch(`http://127.0.0.1:${TETHER_PORT}/prompt`, { headers: { Authorization: `Bearer ${token}` } })).text();
-  if (mode === 'chatgpt') {
+  if (mode.startsWith('chatgpt')) {
     await page.locator('#prompt-textarea').evaluate((el, t) => {
       el.textContent = t;
       el.dispatchEvent(new Event('input'));
@@ -80,7 +80,7 @@ async function runChat(ctx, mode, task) {
     await page.click('button[aria-label="Send"]');
   }
   try {
-    await page.waitForFunction(() => transcript.filter((m) => m.role === 'assistant').length >= 3, null, { timeout: 60000 });
+    await page.waitForFunction((n) => transcript.filter((m) => m.role === 'assistant').length >= n, replies, { timeout: 90000 });
   } catch (e) {
     console.error(logs.join('\n'));
     console.error(await page.evaluate(() => JSON.stringify(transcript, null, 1)));
@@ -89,7 +89,7 @@ async function runChat(ctx, mode, task) {
   const t = await page.evaluate(() => transcript);
   const unexpected = t.find((m) => m.text.startsWith('UNEXPECTED'));
   assert.ok(!unexpected, unexpected?.text);
-  assert.equal(t.filter((m) => m.role === 'user').length, 3, 'task + two rounds of results');
+  assert.equal(t.filter((m) => m.role === 'user').length, replies, `task + ${replies - 1} rounds of results`);
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(shots, `e2e-${mode}.png`) });
   await page.locator('#tether-host').screenshot({ path: path.join(shots, `panel-${mode}.png`) });
@@ -144,6 +144,16 @@ let ctx;
   console.log('✓ ChatGPT-style site: list → read → edit → summary, all automatic');
   await reloadDoesNotRerun(a.page);
   console.log('✓ reloading an old chat does not re-run its tool calls');
+
+  // Logged-in ChatGPT, late 2026: code blocks without <pre>, the user's own
+  // message (with the prompt's example call) shown as Markdown, and old
+  // replies unmounted, while the AI runs the same command twice.
+  fs.writeFileSync(path.join(ws, 'src', 'app.js'), 'const greeting = "hello";\nconsole.log(greeting);\n');
+  const callsBefore = toolCalls();
+  await runChat(ctx, 'chatgpt-new', 'Change the greeting and run it before and after.', 5);
+  assert.match(fs.readFileSync(path.join(ws, 'src/app.js'), 'utf8'), /"hello from the web AI"/);
+  assert.equal(toolCalls() - callsBefore, 4, "four calls, none of them the prompt's example");
+  console.log("✓ logged-in ChatGPT markup: the same command ran twice, the prompt's example never ran");
 
   // Loaded from any other folder there is no connection.json: paste the token.
   fs.rmSync(path.join(ext, 'connection.json'));

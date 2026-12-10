@@ -5,6 +5,10 @@
 //
 // reply: one element per AI reply. Leave it null to fall back to scanning every
 //        code block on the page (works on most sites, but less precisely).
+// replyKey (optional): a stable id for a reply element, for sites that unmount
+//        old messages (positions then repeat, and a repeated call would look
+//        already run).
+// GENERIC.user: messages the user wrote; their code blocks are never run.
 // stop:  present only while the AI is still writing.
 (() => {
   const T = (globalThis.Tether = globalThis.Tether || {});
@@ -14,9 +18,12 @@
       id: 'chatgpt',
       name: 'ChatGPT',
       hosts: ['chatgpt.com', 'chat.openai.com'],
-      // Older markup first, then the redesign of late 2026 (data-message-role,
-      // a plain textarea, and one submit button relabelled Send/Stop).
-      reply: '[data-message-author-role="assistant"], [data-message-role="assistant"]',
+      // Older markup first, then the late-2026 pages: logged out
+      // (data-message-role, a plain textarea, one submit button relabelled
+      // Send/Stop) and logged in (data-chatgpt-assistant-response, code blocks
+      // without <pre>, turns that unmount when scrolled away).
+      reply: '[data-message-author-role="assistant"], [data-message-role="assistant"], [data-chatgpt-assistant-response]',
+      replyKey: (el) => el.closest('[data-turn-key]')?.getAttribute('data-turn-key'),
       input: '#prompt-textarea, div.ProseMirror[contenteditable="true"], textarea[data-mobile-composer-prompt], textarea[name="prompt"]',
       send: 'button[data-testid="send-button"], #composer-submit-button, button[aria-label="Send prompt"], button[data-composer-submit][aria-label="Send message"]',
       stop: 'button[data-testid="stop-button"], button[aria-label="Stop streaming"], button[aria-label="Stop generating"]',
@@ -96,6 +103,7 @@
     input: 'div.ProseMirror[contenteditable="true"], div[contenteditable="true"][role="textbox"], textarea, div[contenteditable="true"]',
     send: 'button[data-testid*="send" i], button[aria-label*="Send" i], button[type="submit"]',
     stop: 'button[data-testid*="stop" i], button[aria-label*="Stop" i]',
+    user: '[data-message-author-role="user"], [data-message-role="user"], [data-user-message-bubble]',
   };
 
   // `override` lets a page (or a test page) pick an adapter by id.
