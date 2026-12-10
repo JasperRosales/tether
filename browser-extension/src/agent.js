@@ -15,6 +15,7 @@
     armed: false, busy: false, ticking: false, tools: null, href: location.href,
     count: 0, text: '', textAt: 0, quietAt: 0, changes: 0, streamed: false,
     expect: false, countAtSend: 0, base: 0, rounds: 0, stopped: false, seen: new Set(),
+    generic: null, noted: '', waitNoted: false,
   };
 
   const panel = T.panel.mount(site, {
@@ -25,15 +26,29 @@
   // ---- reading the page -------------------------------------------------
 
   function snapshot() {
-    if (site.reply) {
-      const els = T.dom.replies(site);
-      const el = els[els.length - 1] || null;
-      return { count: els.length, index: els.length - 1, el, text: el ? el.textContent : '', generic: false };
+    const els = site.reply ? T.dom.replies(site) : [];
+    if (els.length) {
+      const el = els[els.length - 1];
+      return { count: els.length, index: els.length - 1, el, text: el.textContent, generic: false };
     }
-    // No reply selector: treat every code block on the page as one stream.
+    // No reply selector, or it matches nothing here (the site changed its
+    // markup): treat every code block on the page as one stream.
     const el = document.querySelector('main') || document.body;
     const blocks = T.dom.codeTexts(el);
     return { count: blocks.length, index: 0, el, text: blocks.join('␞'), generic: true };
+  }
+
+  // Say once how replies are being read, so a silent panel never hides a
+  // site whose markup Tether doesn't know.
+  function noteMode(snap) {
+    // An empty chat has no replies yet; only code blocks without replies
+    // mean the site's reply markup is unknown.
+    const mode = !snap.generic ? 'replies' : !site.reply ? 'generic' : snap.count ? 'fallback' : '';
+    if (!mode || mode === S.noted) return;
+    S.noted = mode;
+    if (mode === 'replies') panel.log(`Watching ${site.name} replies.`);
+    else if (mode === 'generic') panel.log('Watching every code block on this page.');
+    else panel.log(`Can't find ${site.name}'s replies on this page, so Tether watches every code block instead.`, 'warn');
   }
 
   function callsIn(snap) {
@@ -49,11 +64,11 @@
   // Mark every call already on the page as handled, so opening an old chat
   // never re-runs its tool calls. `keepLast` spares a reply still streaming.
   function markSeen(keepLast = false) {
-    if (!site.reply) {
+    const els = site.reply ? T.dom.replies(site) : [];
+    if (!els.length) {
       if (!keepLast) callsIn(snapshot()).forEach((c) => S.seen.add(c.key));
       return;
     }
-    const els = T.dom.replies(site);
     els.forEach((el, index) => {
       if (keepLast && index === els.length - 1) return;
       callsIn({ el, index, generic: false }).forEach((c) => S.seen.add(c.key));
@@ -87,6 +102,8 @@
     const snap = snapshot();
     Object.assign(S, { count: snap.count, base: snap.count, text: snap.text, textAt: Date.now(), quietAt: Date.now(), changes: 0, streamed: streaming });
     S.armed = true;
+    S.generic = snap.generic;
+    noteMode(snap);
   }
 
   // ---- the loop ----------------------------------------------------------
@@ -110,7 +127,15 @@
     if (!S.armed || S.busy) return;
     const now = Date.now();
     const snap = snapshot();
-    if (site.reply && snap.count - S.count > 1) markSeen(); // a batch of old messages loaded
+    if (!snap.generic && snap.count - S.count > 1) markSeen(); // a batch of old messages loaded
+    if (S.generic !== null && snap.generic !== S.generic) {
+      // Switched how replies are read: what is on the page now is history,
+      // except a reply that may be the one just arriving.
+      S.base = snap.count;
+      markSeen(!snap.generic);
+    }
+    S.generic = snap.generic;
+    noteMode(snap);
     S.count = snap.count;
     if (snap.text !== S.text) {
       Object.assign(S, { text: snap.text, textAt: now, quietAt: now });
@@ -119,8 +144,13 @@
     if (generating(now)) {
       S.streamed = true;
       S.quietAt = now;
+      if (!S.waitNoted && now - S.textAt > 60000) {
+        S.waitNoted = true;
+        panel.log('Waiting for the reply to finish: the page still shows a Stop button.', 'warn');
+      }
       return;
     }
+    S.waitNoted = false;
     if (now - S.quietAt < QUIET_MS) return;
     // Evidence that this is a new reply and not old history: we saw it stream,
     // or (where there are no reply selectors) new code blocks appeared.
@@ -140,6 +170,7 @@
     if (!calls.length) {
       S.rounds = 0;
       panel.offer(0);
+      if (!snap.generic) panel.log('Reply finished, with no tool calls in it.');
       return;
     }
     if (!todo.length) return;
