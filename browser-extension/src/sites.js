@@ -8,6 +8,8 @@
 // replyKey (optional): a stable id for a reply element, for sites that unmount
 //        old messages (positions then repeat, and a repeated call would look
 //        already run).
+// pasteMax (optional): the longest text to paste; longer text is typed, for
+//        sites that turn a long paste into a file attachment.
 // GENERIC.user: messages the user wrote; their code blocks are never run.
 // stop:  present only while the AI is still writing.
 (() => {
@@ -27,6 +29,8 @@
       input: '#prompt-textarea, div.ProseMirror[contenteditable="true"], textarea[data-mobile-composer-prompt], textarea[name="prompt"]',
       send: 'button[data-testid="send-button"], #composer-submit-button, button[aria-label="Send prompt"], button[data-composer-submit][aria-label="Send message"]',
       stop: 'button[data-testid="stop-button"], button[aria-label="Stop streaming"], button[aria-label="Stop generating"]',
+      // Logged in, a paste over 5,000 characters becomes a pasted.txt file.
+      pasteMax: 4000,
     },
     {
       id: 'claude',

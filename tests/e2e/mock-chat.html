@@ -2,7 +2,9 @@
 <!-- A stand-in chat site for tests. ?mode=chatgpt copies ChatGPT's markup (a
      contenteditable input, reply selectors, stop button); ?mode=chatgpt-new
      copies logged-in ChatGPT of late 2026 (user messages shown as Markdown,
-     code blocks without <pre>, turn keys, old replies unmounted);
+     code blocks without <pre>, turn keys, old replies unmounted, and a
+     paste over 5,000 characters turned into a pasted.txt attachment whose
+     text the AI never sees);
      ?mode=generic is an unknown site with a textarea and no stop button;
      &instant shows each reply whole at once, with no Stop button. A
      scripted "AI" streams replies containing tool calls and checks the
@@ -37,11 +39,15 @@
 
       // ---- composer ----
       let input, send, stop;
+      let attached = 0;
       if (chatgpt) {
         input = Object.assign(document.createElement('div'), { id: 'prompt-textarea', contentEditable: 'true', className: 'ProseMirror' });
+        input.style.whiteSpace = 'pre-wrap';
         input.addEventListener('paste', (e) => {
           e.preventDefault();
-          input.append(document.createTextNode(e.clipboardData.getData('text/plain')));
+          const text = e.clipboardData.getData('text/plain');
+          if (newer && text.length > 5000) attached++;
+          else input.append(document.createTextNode(text));
           sync();
         });
         input.addEventListener('input', sync);
@@ -62,12 +68,13 @@
         form.addEventListener('submit', (e) => e.preventDefault());
         composer.append(form);
       }
-      const value = () => (chatgpt ? input.textContent : input.value);
-      function sync() { send.disabled = !value().trim(); }
+      const value = () => (chatgpt ? input.innerText : input.value);
+      function sync() { send.disabled = !value().trim() && !attached; }
       sync();
       send.addEventListener('click', () => {
-        const text = value();
+        const text = value() + '\n[pasted.txt]'.repeat(attached);
         if (!text.trim()) return;
+        attached = 0;
         if (chatgpt) input.textContent = ''; else input.value = '';
         sync();
         add('user', text);
@@ -148,8 +155,8 @@
         // Runs the same command before and after the edit: the second run must
         // not look already done although old replies were unmounted.
         'chatgpt-new': [
-          (u) => u.includes('## Task') && 'Looking first.\n\n```tool\n{"name": "read_file", "arguments": {"path": "src/app.js"}}\n```',
-          (u) => u.includes('[tether] 1 tool result') && u.includes('const greeting') &&
+          (u) => u.includes('## Task') && 'Looking first.\n\n```tool\n{"name": "read_file", "arguments": {"path": "src/app.js"}}\n```\n\n```tool\n{"name": "read_file", "arguments": {"path": "src/words.txt"}}\n```',
+          (u) => u.includes('[tether] 2 tool results') && u.includes('const greeting') && u.includes('word 699') &&
             'Running it.\n\n```tool\n{"name": "run_command", "arguments": {"command": "node src/app.js"}}\n```',
           (u) => u.includes('run_command node src/app.js → ok') && u.includes('\nhello\n') &&
             'Now the change.\n\n```tool\n{"name": "edit_file", "arguments": {"path": "src/app.js", "old_string": "\\"hello\\"", "new_string": "\\"hello from the web AI\\""}}\n```',

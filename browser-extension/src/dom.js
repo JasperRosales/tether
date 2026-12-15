@@ -81,9 +81,13 @@
       el.dispatchEvent(new Event('change', { bubbles: true }));
       return;
     }
-    // Rich editors (ProseMirror, Quill, Lexical) handle a paste event best:
-    // they keep the line breaks, and some turn long text into an attachment.
     caretToEnd(el);
+    // Some sites turn a long paste into a file attachment (ChatGPT makes
+    // anything over 5,000 characters a pasted.txt), and the AI then says the
+    // results never arrived. Type long text into those instead.
+    if (site.pasteMax && text.length > site.pasteMax) return void typeText(el, text);
+    // Rich editors (ProseMirror, Quill, Lexical) handle a paste event best:
+    // they keep the line breaks.
     const inPage = pasteInPage(text);
     if (inPage === 'handled') return;
     if (inPage === 'ignored') return void typeText(el, text);

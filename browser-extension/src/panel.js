@@ -40,8 +40,8 @@ button:disabled { opacity: .5; cursor: default; }
 .toggles { display: flex; gap: 14px; color: #b9b5c3; font-size: 12px; }
 .toggles label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
 input[type=checkbox] { accent-color: #f0a43a; }
-ol { list-style: none; margin: 0; padding: 0; max-height: 170px; overflow: auto; display: grid; gap: 3px; }
-li { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: #b9b5c3; padding: 3px 6px; border-radius: 6px;
+ol { list-style: none; margin: 0; padding: 0; max-height: min(240px, 40vh); overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+li { flex: none; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: #b9b5c3; padding: 3px 6px; border-radius: 6px;
   background: #1c1a22; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 li.ok { color: #8fe0b8; } li.err { color: #ff9aa2; } li.warn { color: #f3cf7a; } li.run { color: #ece9f2; }
 .pill { display: flex; align-items: center; gap: 7px; background: #16151b; color: #ece9f2; border: 1px solid #2d2a35;

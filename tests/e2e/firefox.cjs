@@ -25,6 +25,8 @@ fs.mkdirSync(shots, { recursive: true });
 const ws = path.join(work, 'my-app');
 fs.mkdirSync(path.join(ws, 'src'), { recursive: true });
 fs.writeFileSync(path.join(ws, 'src', 'app.js'), 'const greeting = "hello";\nconsole.log(greeting);\n');
+// Read along with app.js, it makes results too long for ChatGPT to take as a paste.
+fs.writeFileSync(path.join(ws, 'src', 'words.txt'), Array.from({ length: 700 }, (_, i) => `word ${i}`).join('\n') + '\n');
 
 // Installed where the VS Code extension puts it, in a home of the test's own,
 // so the server hands it the token and never touches the real one. It only
@@ -137,7 +139,7 @@ async function shot(name) {
 
 // A whole agent loop: the user sends the setup prompt and a task, then the
 // panel runs the AI's tool calls and sends the results, round after round.
-async function runChat(mode, task) {
+async function runChat(mode, task, replies = 3) {
   await go(`http://127.0.0.1:${SITE_PORT}/?mode=${mode}`);
   await until(() => !!document.getElementById('tether-host'), 'the Tether panel');
   await sleep(4000); // the extension watches for history to settle first
@@ -158,7 +160,8 @@ async function runChat(mode, task) {
     }
   }, prompt + task);
   try {
-    await until(() => transcript.filter((m) => m.role === 'assistant').length >= 3, 'three AI replies', 60000);
+    const done = `() => transcript.filter((m) => m.role === 'assistant').length >= ${replies}`;
+    await until(done, `${replies} AI replies`, 90000);
   } catch (e) {
     await shot(`firefox-${mode}-failed.png`);
     for (const m of await evaluate(() => transcript)) console.error(`--- ${m.role}: ${m.text.slice(-400)}`);
@@ -167,9 +170,10 @@ async function runChat(mode, task) {
   const t = await evaluate(() => transcript);
   const unexpected = t.find((m) => m.text.startsWith('UNEXPECTED'));
   assert.ok(!unexpected, unexpected?.text);
-  assert.equal(t.filter((m) => m.role === 'user').length, 3, 'task + two rounds of results');
+  assert.equal(t.filter((m) => m.role === 'user').length, replies, `task + ${replies - 1} rounds of results`);
   await sleep(500);
   await shot(`firefox-${mode}.png`);
+  return t;
 }
 
 // ---- the test ----------------------------------------------------------------
@@ -204,6 +208,11 @@ let firefox;
   await runChat('chatgpt', 'Change the greeting.');
   assert.match(fs.readFileSync(path.join(ws, 'src/app.js'), 'utf8'), /"hello from the web AI"/);
   console.log('✓ ChatGPT-style editor in Firefox, connected with no token pasted: list → read → edit → summary');
+
+  fs.writeFileSync(path.join(ws, 'src', 'app.js'), 'const greeting = "hello";\nconsole.log(greeting);\n');
+  const t = await runChat('chatgpt-new', 'Change the greeting and run it before and after.', 5);
+  assert.ok(!t.some((m) => m.text.includes('[pasted.txt]')), 'no results sent as an attachment');
+  console.log('✓ logged-in ChatGPT in Firefox: results too long to paste were typed in');
 
   await runChat('generic', 'Write NOTES.md.');
   assert.equal(fs.readFileSync(path.join(ws, 'NOTES.md'), 'utf8'), '# Notes\n- written by the web AI\n');

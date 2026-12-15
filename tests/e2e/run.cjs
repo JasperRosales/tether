@@ -17,6 +17,8 @@ const ws = path.join(work, 'my-app');
 const shots = process.env.SHOTS || work;
 fs.mkdirSync(path.join(ws, 'src'), { recursive: true });
 fs.writeFileSync(path.join(ws, 'src', 'app.js'), 'const greeting = "hello";\nconsole.log(greeting);\n');
+// Read along with app.js, it makes results too long for ChatGPT to take as a paste.
+fs.writeFileSync(path.join(ws, 'src', 'words.txt'), Array.from({ length: 700 }, (_, i) => `word ${i}`).join('\n') + '\n');
 
 // Installed where the VS Code extension puts it, in a home of the test's own,
 // so the server hands it the token. It only runs on chat sites; let this copy
@@ -63,6 +65,23 @@ async function activity() {
   return r.json();
 }
 
+// Heights of the rows in the panel's log. The panel is in a closed shadow
+// root, which only the DevTools protocol can see into.
+async function panelRows(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+  const find = (n) => (n.attributes?.join(' ').includes('tether-host') ? n : [...(n.children || [])].map(find).find(Boolean));
+  const shadow = find(root).shadowRoots[0];
+  const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: shadow.nodeId, selector: 'ol' });
+  const { nodeIds: rows } = await cdp.send('DOM.querySelectorAll', { nodeId: shadow.nodeId, selector: 'ol > li' });
+  const height = async (nodeId) => (await cdp.send('DOM.getBoxModel', { nodeId })).model.height;
+  const list = await height(nodeIds[0]);
+  const heights = [];
+  for (const id of rows) heights.push(await height(id));
+  await cdp.detach();
+  return { list, heights };
+}
+
 async function runChat(ctx, mode, task, replies = 3, instant = false) {
   const page = await ctx.newPage();
   const logs = [];
@@ -99,7 +118,10 @@ async function runChat(ctx, mode, task, replies = 3, instant = false) {
   const name = mode + (instant ? '-instant' : '');
   await page.screenshot({ path: path.join(shots, `e2e-${name}.png`) });
   await page.locator('#tether-host').screenshot({ path: path.join(shots, `panel-${name}.png`) });
-  return { page, transcript: t };
+  // A full log scrolls; its rows never shrink to fit.
+  const rows = await panelRows(page);
+  assert.ok(Math.min(...rows.heights) >= 20, `log rows ${rows.heights.join(', ')}px tall`);
+  return { page, transcript: t, rows };
 }
 
 // Reopening a chat whose last reply holds a tool call must not run it again.
@@ -175,17 +197,22 @@ let ctx;
   // replies unmounted, while the AI runs the same command twice.
   fs.writeFileSync(path.join(ws, 'src', 'app.js'), 'const greeting = "hello";\nconsole.log(greeting);\n');
   const callsBefore = toolCalls();
-  await runChat(ctx, 'chatgpt-new', 'Change the greeting and run it before and after.', 5);
+  const b = await runChat(ctx, 'chatgpt-new', 'Change the greeting and run it before and after.', 5);
   assert.match(fs.readFileSync(path.join(ws, 'src/app.js'), 'utf8'), /"hello from the web AI"/);
-  assert.equal(toolCalls() - callsBefore, 4, "four calls, none of them the prompt's example");
+  assert.equal(toolCalls() - callsBefore, 5, "five calls, none of them the prompt's example");
+  assert.ok(!b.transcript.some((m) => m.text.includes('[pasted.txt]')), 'no results sent as an attachment');
   console.log("✓ logged-in ChatGPT markup: the same command ran twice, the prompt's example never ran");
+  console.log('✓ results too long to paste were typed into the chat, not turned into pasted.txt');
+  const sum = b.rows.heights.reduce((x, y) => x + y + 3, 0);
+  assert.ok(sum > b.rows.list, `the log (${b.rows.heights.length} rows) overflowed and scrolls`);
+  console.log(`✓ the panel's log scrolls with ${b.rows.heights.length} rows, each full height`);
 
   // Replies that appear whole between two looks, with no Stop button, while
   // old ones unmount (so the count stays the same): each is still a new reply.
   fs.writeFileSync(path.join(ws, 'src', 'app.js'), 'const greeting = "hello";\nconsole.log(greeting);\n');
   const callsBeforeInstant = toolCalls();
   await runChat(ctx, 'chatgpt-new', 'Change the greeting and run it before and after.', 5, true);
-  assert.equal(toolCalls() - callsBeforeInstant, 4);
+  assert.equal(toolCalls() - callsBeforeInstant, 5);
   console.log('✓ logged-in ChatGPT, replies shown at once: every reply still noticed');
 
   // Loaded from any other folder there is no connection.json: paste the token.
