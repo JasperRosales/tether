@@ -76,8 +76,12 @@ async fn guard(State(st): State<Shared>, req: Request, next: Next) -> Response {
     if !same(token.trim().as_bytes(), st.token.as_bytes()) {
         return (StatusCode::UNAUTHORIZED, "tether: missing or wrong token (run `tether token`)").into_response();
     }
-    if h.get("x-tether-client").is_some_and(|v| v == "browser") {
-        st.activity.browser_seen();
+    // "browser" is the panel on a chat tab (and any 0.1.3 extension);
+    // "browser-extension" its popup, welcome page and background.
+    match h.get("x-tether-client").and_then(|v| v.to_str().ok()) {
+        Some("browser") => st.activity.browser_seen(true),
+        Some("browser-extension") => st.activity.browser_seen(false),
+        _ => {}
     }
     next.run(req).await
 }

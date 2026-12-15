@@ -1,5 +1,5 @@
 //! A short record of recent tool calls, and of when the browser extension last
-//! checked in, for the Tether sidebar in VS Code.
+//! checked in, for the Tether sidebar and guided setup in VS Code.
 
 use std::{
     collections::VecDeque,
@@ -34,7 +34,11 @@ pub struct Event {
 #[derive(Default)]
 pub struct Activity {
     events: Mutex<(u64, VecDeque<Event>)>,
-    browser: Mutex<Option<Instant>>,
+    /// A chat tab's panel last checked in.
+    chat: Mutex<Option<Instant>>,
+    /// Any part of the browser extension (a chat tab, its popup or its
+    /// welcome page) last checked in.
+    extension: Mutex<Option<Instant>>,
 }
 
 impl Activity {
@@ -63,12 +67,22 @@ impl Activity {
         }
     }
 
-    pub fn browser_seen(&self) {
-        *self.browser.lock().unwrap() = Some(Instant::now());
+    pub fn browser_seen(&self, chat_tab: bool) {
+        let now = Some(Instant::now());
+        *self.extension.lock().unwrap() = now;
+        if chat_tab {
+            *self.chat.lock().unwrap() = now;
+        }
     }
 
+    /// A chat tab with the Tether panel is open.
     pub fn browser_connected(&self) -> bool {
-        self.browser.lock().unwrap().is_some_and(|t| t.elapsed() < BROWSER_ALIVE)
+        alive(&self.chat)
+    }
+
+    /// The browser extension is installed and talking to this server.
+    pub fn extension_connected(&self) -> bool {
+        alive(&self.extension)
     }
 
     /// Newest first.
@@ -77,9 +91,14 @@ impl Activity {
     }
 }
 
+fn alive(seen: &Mutex<Option<Instant>>) -> bool {
+    seen.lock().unwrap().is_some_and(|t| t.elapsed() < BROWSER_ALIVE)
+}
+
 pub async fn feed(State(st): State<Shared>) -> Json<Value> {
     Json(json!({
         "browser": st.activity.browser_connected(),
+        "extension": st.activity.extension_connected(),
         "vscode": st.hub.connected(),
         "approve": format!("{:?}", st.approver.policy()).to_lowercase(),
         "events": st.activity.events(),
@@ -105,8 +124,10 @@ mod tests {
             a.start("search", String::new());
         }
         assert_eq!(a.events().len(), KEEP);
-        assert!(!a.browser_connected());
-        a.browser_seen();
+        assert!(!a.browser_connected() && !a.extension_connected());
+        a.browser_seen(false);
+        assert!(!a.browser_connected() && a.extension_connected());
+        a.browser_seen(true);
         assert!(a.browser_connected());
     }
 }

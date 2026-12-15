@@ -83,6 +83,11 @@
         "icon": "$(debug-stop)"
       },
       {
+        "command": "tether.setup",
+        "title": "Tether: Guided Setup",
+        "icon": "$(rocket)"
+      },
+      {
         "command": "tether.setupBrowser",
         "title": "Tether: Set Up Browser Extension"
       },
@@ -117,6 +122,11 @@
         "command": "tether.reject",
         "title": "Tether: Reject Proposed Change",
         "icon": "$(close)"
+      },
+      {
+        "command": "tether.openWalkthrough",
+        "title": "Tether: Open the Get Started Guide",
+        "icon": "$(question)"
       }
     ],
     "menus": {
@@ -144,11 +154,15 @@
         {
           "command": "tether.menu",
           "when": "false"
+        },
+        {
+          "command": "tether.openWalkthrough",
+          "when": "false"
         }
       ],
       "view/title": [
         {
-          "command": "tether.walkthrough",
+          "command": "tether.openWalkthrough",
           "when": "view == tether.panel",
           "group": "navigation@1"
         },
@@ -198,38 +212,41 @@
       {
         "id": "start",
         "title": "Get started with Tether",
-        "description": "Let a free web AI chat work in this folder, with you approving each change.",
+        "description": "Let a free web AI chat work in this folder, with you approving each change. Guided Setup does every step and waits until each one is done.",
         "steps": [
           {
             "id": "server",
             "title": "Start the server",
-            "description": "Tether runs a small local server for this folder. The AI's tools (read, edit, search, run commands) go through it.\n[Start Server](command:tether.start)",
+            "description": "Tether runs a small local server for this folder. The AI's tools (read, edit, search, run commands) go through it.\n[Guided Setup](command:tether.setup)\nGuided Setup starts it, adds the browser extension and opens a chat, and these steps tick themselves off as it goes. To do only this step: [start the server](command:tether.start).",
             "media": {
               "markdown": "media/walkthrough/server.md"
             },
             "completionEvents": [
-              "onCommand:tether.start"
+              "onContext:tether.serverRunning"
             ]
           },
           {
             "id": "browser",
             "title": "Add the browser extension",
-            "description": "A browser extension puts the Tether panel on ChatGPT, Claude, Gemini and other chat sites. It connects to tether by itself.\n[Set Up Browser Extension](command:tether.setupBrowser)",
+            "description": "A browser extension puts the Tether panel on ChatGPT, Claude, Gemini and other chat sites. It connects to tether by itself. This step is done when the extension checks in.\n[Set Up Browser Extension](command:tether.setupBrowser)",
             "media": {
               "markdown": "media/walkthrough/browser.md"
             },
             "completionEvents": [
-              "onCommand:tether.setupBrowser"
+              "onContext:tether.extensionConnected"
             ]
           },
           {
             "id": "task",
-            "title": "Give the AI a task",
-            "description": "Type a task in the panel and press Start task. Edits open here as diffs: accept with ✓, reject with ✕ (you can tell the AI why).",
+            "title": "Open a chat and give the AI a task",
+            "description": "Open a chat site in that browser. The Tether panel appears at the top right: type a task and press Start task. Edits open here as diffs: accept with ✓, reject with ✕ (you can tell the AI why). This step is done when a chat tab connects.",
             "media": {
               "image": "media/panel.png",
               "altText": "The Tether panel on a chat site"
-            }
+            },
+            "completionEvents": [
+              "onContext:tether.chatConnected"
+            ]
           }
         ]
       }

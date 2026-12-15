@@ -5,8 +5,6 @@ const os = require('os');
 const path = require('path');
 const vscode = require('vscode');
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
 function real(p) {
   try {
     return fs.realpathSync(p);
@@ -104,15 +102,31 @@ class Client {
       const h = await this.health();
       if (h.kind !== 'ok') {
         this.set({ kind: h.kind });
-        await sleep(4000);
+        await this.nap(4000);
       } else if (!this.matches(h.root)) {
         this.set({ kind: 'other', root: h.root });
-        await sleep(8000);
+        await this.nap(8000);
       } else {
         this.set({ kind: 'connected', root: h.root, workspace: h.workspace });
         await this.poll();
       }
     }
+  }
+
+  // A wait between health checks that kick() cuts short, so a server the
+  // guided setup just started is picked up at once.
+  nap(ms) {
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, ms);
+      this.wake = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+    });
+  }
+
+  kick() {
+    this.wake?.();
   }
 
   async poll() {

@@ -190,7 +190,15 @@ let firefox;
   // Nothing pasted: the server left its token and port beside the extension.
   const shared = JSON.parse(fs.readFileSync(path.join(ext, 'connection.json'), 'utf8'));
   assert.deepEqual(shared, { token, port: TETHER_PORT });
-  ({ contexts: [{ context }] } = await bidi('browsingContext.getTree', {}));
+  // Added, it opens its welcome page in a tab of its own; chat in the first tab.
+  let tree = [];
+  for (let i = 0; i < 50 && !tree.some((c) => c.url.endsWith('/welcome/welcome.html')); i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    ({ contexts: tree } = await bidi('browsingContext.getTree', {}));
+  }
+  assert.ok(tree.some((c) => c.url.endsWith('/welcome/welcome.html')), `welcome page opened: ${tree.map((c) => c.url)}`);
+  ({ context } = tree.find((c) => c.url === 'about:blank'));
+  console.log('✓ Firefox opened the welcome page');
   await bidi('browsingContext.setViewport', { context, viewport: { width: 1100, height: 760 } });
 
   await runChat('chatgpt', 'Change the greeting.');

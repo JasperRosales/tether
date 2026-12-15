@@ -61,7 +61,7 @@
         {},
         link('Copy setup prompt', 'tether.copyPrompt', 'Use any chat by hand, without the browser extension'),
         link('Show log', 'tether.showLog'),
-        link('Get started guide', 'tether.walkthrough')
+        link('Get started guide', 'tether.openWalkthrough')
       )
     );
   }
@@ -128,11 +128,17 @@
   }
 
   function steps(s) {
-    const linked = s.browser;
+    const chat = s.browser;
+    const added = s.extensionSeen || chat;
     const small = (text, command) => h('button', { class: 'secondary small', onclick: run(command) }, text);
+    const ready = s.server.kind === 'connected' && chat;
     parts.steps.replaceChildren(
-      step(1, linked, 'Browser extension', 'Puts the Tether panel on chat sites', small('Set up', 'tether.setupBrowser')),
-      step(2, linked, 'Open a chat', 'The panel connects by itself. Type a task, press Start task'),
+      ...(ready
+        ? []
+        : [h('button', { class: 'primary', title: 'Starts the server, adds the browser extension and opens a chat, waiting at each step', onclick: run('tether.setup') }, 'Guided setup')]),
+      step(1, added, 'Browser extension', added ? 'Added to your browser' : 'Puts the Tether panel on chat sites',
+        small(added ? 'Add again' : 'Set up', 'tether.setupBrowser')),
+      step(2, chat, 'Open a chat', 'The panel connects by itself. Type a task, press Start task'),
       h(
         'div',
         { class: 'sites' },

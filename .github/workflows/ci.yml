@@ -26,6 +26,8 @@ jobs:
         run: node --test tests/parse.test.mjs
       - name: VS Code extension against the server
         run: node tests/vscode-harness.cjs
+      - name: Guided setup against the server
+        run: node tests/guide-harness.cjs
       - name: Install Playwright
         run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: Browser extension end to end

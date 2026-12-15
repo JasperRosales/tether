@@ -58,6 +58,11 @@ async function fakeVsCode() {
   }
 }
 
+async function activity() {
+  const r = await fetch(`http://127.0.0.1:${TETHER_PORT}/activity`, { headers: { Authorization: `Bearer ${token}` } });
+  return r.json();
+}
+
 async function runChat(ctx, mode, task, replies = 3) {
   const page = await ctx.newPage();
   const logs = [];
@@ -126,6 +131,23 @@ let ctx;
   worker ??= await ctx.waitForEvent('serviceworker');
   const extId = worker.url().split('/')[2];
 
+  // Once added, the extension opens its welcome page by itself. It finds the
+  // server with nothing pasted, and counts as the extension checking in (what
+  // VS Code's guided setup waits for), not as a chat tab.
+  let welcome;
+  for (let i = 0; i < 50 && !welcome; i++, await new Promise((r) => setTimeout(r, 100))) {
+    welcome = ctx.pages().find((p) => p.url().endsWith('/welcome/welcome.html'));
+  }
+  assert.ok(welcome, 'the welcome page opened');
+  await welcome.waitForFunction(() => /Running for the folder my-app/.test(document.getElementById('serverText').textContent), null, { timeout: 5000 });
+  assert.equal(await welcome.locator('#sites a').count(), 8);
+  await welcome.setViewportSize({ width: 900, height: 720 });
+  await welcome.screenshot({ path: path.join(shots, 'e2e-welcome.png') });
+  let seen = await activity();
+  assert.equal(seen.extension, true);
+  assert.equal(seen.browser, false, 'no chat tab yet');
+  console.log('✓ the welcome page opened by itself, found tether, and checked in as the extension');
+
   // Nothing pasted: the server left its token and port beside the extension.
   const popup = await ctx.newPage();
   const connected = () =>
@@ -139,6 +161,8 @@ let ctx;
   console.log('✓ the extension connected by itself, with no token pasted');
 
   const a = await runChat(ctx, 'chatgpt', 'Change the greeting.');
+  seen = await activity();
+  assert.equal(seen.browser, true, 'the chat tab checked in as a chat');
   assert.match(fs.readFileSync(path.join(ws, 'src/app.js'), 'utf8'), /"hello from the web AI"/);
   assert.match(a.transcript[2].text, /### 2\. read_file src\/app\.js → ok/);
   console.log('✓ ChatGPT-style site: list → read → edit → summary, all automatic');

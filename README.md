@@ -24,8 +24,9 @@ the task is done. You approve each file change in a VS Code diff view and each c
 ## Install
 
 **From the VS Code Marketplace:** search for **Tether: Free Web AI Agent** (publisher `jasperrosales`). It bundles the
-server for Windows, macOS and Linux, and the browser extension. The **Get started** walkthrough opens after install
-and covers the rest, including loading the browser extension (**Tether: Set Up Browser Extension**).
+server for Windows, macOS and Linux, and the browser extension. Open the folder the AI should work in and run
+**Tether: Get Started**: it starts the server, opens a page in your browser with the steps to add the extension, and
+waits at each step until it sees it done, ending with a connected chat tab.
 
 **From source:**
 
@@ -35,9 +36,9 @@ python3 scripts/build-vsix.py               # the VS Code extension (uses tether
 code --install-extension dist/tether-web-ai-0.1.1.vsix
 ```
 
-Then run **Tether: Set Up Browser Extension** in VS Code and load the folder it names, `~/.tether/browser-extension`,
-in a Chromium browser: open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**. Loaded from
-there, the extension connects to the server by itself. You can also load `browser-extension/` straight from the repo,
+Then run **Tether: Get Started** in VS Code. It walks you through loading the folder `~/.tether/browser-extension` in
+your browser (`chrome://extensions`, **Developer mode**, **Load unpacked**). Loaded from there, the extension connects
+to the server by itself. You can also load `browser-extension/` straight from the repo,
 but then you paste the token (`tether token`) into its panel once.
 
 Every release on GitHub also has the server binaries, all the `.vsix` packages and a zip of the browser extension.

@@ -1,5 +1,5 @@
 // Finding the tether binary, and giving Marketplace users the browser
-// extension that ships inside this one.
+// extension that ships inside this one (src/guide.js walks them through it).
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -54,52 +54,28 @@ function versionOf(dir) {
   }
 }
 
-function copyBrowserExtension(context) {
+// Copies the bundled browser extension to the folder the browser loads.
+// `share` also writes connection.json even if one is there: the guide passes
+// it once it knows the server on the configured port accepts our token.
+function copyBrowserExtension(context, { share = false } = {}) {
   const src = browserBundled(context);
   if (!fs.existsSync(src)) return null;
   const dest = browserCopy();
   fs.mkdirSync(dest, { recursive: true });
   fs.cpSync(src, dest, { recursive: true, force: true });
-  shareConnection(dest);
+  shareConnection(dest, share);
   return dest;
 }
 
 // The browser extension reads the token and port from connection.json in its
 // own folder, so nothing has to be pasted. tether rewrites the file each time
 // it starts; writing it here also covers a server that is already running.
-function shareConnection(dest) {
+function shareConnection(dest, force) {
   const file = path.join(dest, 'connection.json');
   const token = readToken();
-  if (!token || fs.existsSync(file)) return;
+  if (!token || (!force && fs.existsSync(file))) return;
   const port = vscode.workspace.getConfiguration('tether').get('port', 7720);
   fs.writeFileSync(file, JSON.stringify({ token, port }, null, 2) + '\n', { mode: 0o600 });
-}
-
-async function setupBrowser(context) {
-  const dest = copyBrowserExtension(context);
-  if (!dest) {
-    const pick = await vscode.window.showWarningMessage(
-      'This build of Tether has no browser extension inside. Get it from the GitHub repository (browser-extension folder).',
-      'Open GitHub'
-    );
-    if (pick) vscode.env.openExternal(vscode.Uri.parse(REPO));
-    return;
-  }
-  await vscode.env.clipboard.writeText(dest);
-  const pick = await vscode.window.showInformationMessage(
-    'Add the Tether browser extension',
-    {
-      modal: true,
-      detail:
-        `It is in ${dest} (the path is copied).\n\n` +
-        '1. In Chrome, Edge, Brave or another Chromium browser, open the Extensions page (chrome://extensions).\n' +
-        '2. Turn on Developer mode.\n' +
-        '3. Click "Load unpacked" and choose that folder.\n\n' +
-        'Then open ChatGPT, Claude or Gemini: the Tether panel appears at the top right and connects to tether by itself.',
-    },
-    'Show Folder'
-  );
-  if (pick === 'Show Folder') vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(dest));
 }
 
 // After this extension updates, refresh the copy the browser loads.
@@ -113,4 +89,4 @@ function refreshBrowserCopy(context) {
   );
 }
 
-module.exports = { findBinary, setupBrowser, refreshBrowserCopy, REPO };
+module.exports = { findBinary, onPath, copyBrowserExtension, browserCopy, refreshBrowserCopy, REPO };

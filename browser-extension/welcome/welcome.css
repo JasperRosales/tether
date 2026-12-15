@@ -1,0 +1,42 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; background: #16151b; color: #ece9f2;
+  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 620px; margin: 0 auto; padding: 56px 24px; display: grid; gap: 22px; }
+header { display: flex; gap: 16px; align-items: center; }
+header img { border-radius: 14px; }
+h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.3px; }
+p { margin: 0; }
+.muted { color: #9c98a6; }
+.hidden { display: none !important; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.step {
+  display: flex; gap: 14px; padding: 16px 18px; border: 1px solid #26232e; border-radius: 12px; background: #1c1a22;
+}
+.step > div { display: grid; gap: 4px; }
+.step b { font-weight: 650; }
+.step span { color: #b9b5c3; }
+.num {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: #26232e; color: #ece9f2 !important; font-weight: 700; font-size: 14px;
+}
+.step.done .num { background: #4cc38a; color: #0f1a14 !important; }
+.step.wait .num { background: transparent; border: 2px solid #f0a43a; animation: pulse 1.4s ease-in-out infinite; }
+.step.bad .num { background: #ef5f6b; color: #1a0b0d !important; }
+.step.bad span { color: #ff9aa2; }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .step.wait .num { animation: none; } }
+
+.sites { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip {
+  padding: 7px 13px; border-radius: 999px; border: 1px solid #2d2a35; background: #221f29;
+  color: #ece9f2; text-decoration: none; font-size: 14px;
+}
+.chip:hover { background: #2a2632; }
+.chip:focus-visible { outline: 2px solid #f0a43a; outline-offset: 2px; }
+#chat.ready { border-color: #f0a43a88; }
+#chat.ready .chip { border-color: #f0a43a66; }
+
+.note { color: #9c98a6; font-size: 13px; padding: 0 4px; }

@@ -25,14 +25,17 @@ icon shows a badge and the sidebar has **Accept** and **Reject** buttons.
 
 ## Get started
 
-After installing, the **Get started with Tether** walkthrough opens. It takes about a minute:
+Open the folder the AI should work in and run **Tether: Get Started** (or **Guided setup** in the Tether sidebar).
+It does each step and waits until it sees it done, so you only do what VS Code can't do for you:
 
-1. **Start the server**: click the Tether icon in the Activity Bar, then **Start server**.
-2. **Add the browser extension**: run **Tether: Set Up Browser Extension**. It puts the extension in
-   `~/.tether/browser-extension`. Load it from your browser's Extensions page (`chrome://extensions`, Developer mode,
-   **Load unpacked**). It works in Chrome, Edge, Brave, Opera and other Chromium browsers.
-3. **Give it a task**: open a chat site. The panel there connects to the server by itself, with no token to paste.
-   Type the task and press **Start task**.
+1. **Server**: started for this folder.
+2. **Browser extension**: pick your browser (Chrome, Edge, Brave, Vivaldi, Opera, Chromium or Firefox). A page opens
+   there with the steps and the things to paste: the extensions page, **Developer mode**, **Load unpacked** and the
+   folder `~/.tether/browser-extension`. When the extension is added, it opens a welcome tab, and VS Code moves on.
+3. **Chat**: pick ChatGPT, Claude, Gemini or another chat in the welcome tab. The Tether panel there connects to the
+   server by itself, with no token to paste. Type a task and press **Start task**.
+
+The **Get started with Tether** walkthrough ticks off each step as it happens.
 
 ## What the AI can do
 
@@ -76,7 +79,8 @@ works with any chat: you copy and paste the prompt and the results yourself.
 
 ## Commands
 
-**Tether: Start Server for This Workspace**, **Stop Server**, **Set Up Browser Extension**, **Copy Access Token**,
+**Tether: Get Started** (the guided setup), **Start Server for This Workspace**, **Stop Server**, **Set Up Browser
+Extension**, **Copy Access Token**,
 **Copy Setup Prompt** (for manual use), **Show Log**, and **Accept / Reject Proposed Change** (also the ✓ / ✕
 buttons on the diff).
 

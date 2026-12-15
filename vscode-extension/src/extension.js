@@ -1,19 +1,27 @@
 const vscode = require('vscode');
 const { Client, readToken } = require('./client');
 const { Handlers } = require('./handlers');
-const { findBinary, setupBrowser, refreshBrowserCopy, REPO } = require('./setup');
+const { findBinary, refreshBrowserCopy, REPO } = require('./setup');
 const { Sidebar } = require('./sidebar');
+const { Guide } = require('./guide');
 
 let terminal = null;
 let sidebar = null;
 
+// Returns the server's terminal, or null when it can't be started.
 async function startServer(context) {
   const cfg = vscode.workspace.getConfiguration('tether');
   const folders = vscode.workspace.workspaceFolders || [];
-  if (!folders.length) return vscode.window.showErrorMessage('Tether: open a folder first.');
-  if (terminal && terminal.exitStatus === undefined) return terminal.show();
+  if (!folders.length) {
+    vscode.window.showErrorMessage('Tether: open a folder first.');
+    return null;
+  }
+  if (terminal && terminal.exitStatus === undefined) {
+    terminal.show(true);
+    return terminal;
+  }
   const folder = folders.length === 1 ? folders[0] : await vscode.window.showWorkspaceFolderPick();
-  if (!folder) return;
+  if (!folder) return null;
   const bin = findBinary(context);
   if (!bin) {
     const pick = await vscode.window.showErrorMessage(
@@ -23,7 +31,7 @@ async function startServer(context) {
     );
     if (pick === 'Open GitHub') vscode.env.openExternal(vscode.Uri.parse(REPO));
     if (pick === 'Open Settings') vscode.commands.executeCommand('workbench.action.openSettings', 'tether.binaryPath');
-    return;
+    return null;
   }
   terminal = vscode.window.createTerminal({
     name: 'Tether',
@@ -34,6 +42,7 @@ async function startServer(context) {
   });
   terminal.show(true);
   sidebar?.set({ ownServer: true });
+  return terminal;
 }
 
 function activate(context) {
@@ -78,9 +87,15 @@ function activate(context) {
       state = s;
       render();
       sidebar.set({ server: s });
+      vscode.commands.executeCommand('setContext', 'tether.serverRunning', s.kind === 'connected');
     },
   });
   sidebar = new Sidebar(context, client);
+  const guide = new Guide(context, client, {
+    startServer: () => startServer(context),
+    onSeen: () => sidebar.set({ extensionSeen: true }),
+  });
+  sidebar.set({ extensionSeen: guide.seen.extension });
 
   const copy = async (what, get) => {
     try {
@@ -93,7 +108,8 @@ function activate(context) {
 
   const commands = {
     'tether.start': () => startServer(context),
-    'tether.setupBrowser': () => setupBrowser(context),
+    'tether.setup': () => guide.run(),
+    'tether.setupBrowser': () => guide.run({ install: true }),
     'tether.stop': () => {
       if (terminal) return terminal.dispose();
       if (state.kind === 'connected') {
@@ -102,7 +118,13 @@ function activate(context) {
         );
       }
     },
-    'tether.walkthrough': () =>
+    // "Get Started": the walkthrough beside the editor, ticking itself off
+    // while the guided setup does the steps.
+    'tether.walkthrough': async () => {
+      await vscode.commands.executeCommand('workbench.action.openWalkthrough', `${context.extension.id}#start`, true);
+      guide.run();
+    },
+    'tether.openWalkthrough': () =>
       vscode.commands.executeCommand('workbench.action.openWalkthrough', `${context.extension.id}#start`, false),
     'tether.copyPrompt': () => copy('setup prompt', () => client.prompt()),
     'tether.copyToken': () =>
@@ -115,6 +137,7 @@ function activate(context) {
         state.kind === 'connected' || (terminal && terminal.exitStatus === undefined)
           ? { label: '$(debug-stop) Stop server', cmd: 'tether.stop' }
           : { label: '$(play) Start server for this folder', cmd: 'tether.start' },
+        { label: '$(rocket) Guided setup', description: 'server, browser extension and a chat, step by step', cmd: 'tether.setup' },
         { label: '$(globe) Set up browser extension', cmd: 'tether.setupBrowser' },
         { label: '$(copy) Copy setup prompt', description: 'for manual use in any chat', cmd: 'tether.copyPrompt' },
         { label: '$(key) Copy access token', description: 'only for a browser extension installed another way', cmd: 'tether.copyToken' },
@@ -133,6 +156,7 @@ function activate(context) {
     handlers,
     client,
     sidebar,
+    guide,
     vscode.window.registerWebviewViewProvider('tether.panel', sidebar),
     vscode.window.onDidCloseTerminal((t) => {
       if (t !== terminal) return;
@@ -148,6 +172,7 @@ function activate(context) {
 
   client.start();
   refreshBrowserCopy(context);
+  guide.resume();
   if (!context.globalState.get('welcomed')) {
     context.globalState.update('welcomed', true);
     vscode.commands.executeCommand('workbench.action.openWalkthrough', `${context.extension.id}#start`, false);

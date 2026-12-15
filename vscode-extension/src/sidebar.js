@@ -3,17 +3,8 @@
 // media/sidebar.js and media/sidebar.css; this side feeds it state.
 const crypto = require('crypto');
 const vscode = require('vscode');
+const { SITES } = require('./sites');
 
-const SITES = [
-  ['ChatGPT', 'https://chatgpt.com/'],
-  ['Claude', 'https://claude.ai/new'],
-  ['Gemini', 'https://gemini.google.com/app'],
-  ['AI Studio', 'https://aistudio.google.com/prompts/new_chat'],
-  ['DeepSeek', 'https://chat.deepseek.com/'],
-  ['Grok', 'https://grok.com/'],
-  ['Qwen', 'https://chat.qwen.ai/'],
-  ['Le Chat', 'https://chat.mistral.ai/chat'],
-];
 const COMMANDS = new Set([
   'tether.start',
   'tether.stop',
@@ -23,6 +14,8 @@ const COMMANDS = new Set([
   'tether.accept',
   'tether.reject',
   'tether.walkthrough',
+  'tether.openWalkthrough',
+  'tether.setup',
 ]);
 const POLICIES = ['ask', 'commands', 'never'];
 const POLL_MS = 1500;
@@ -40,9 +33,11 @@ class Sidebar {
       pending: [],
       events: [],
       browser: false,
+      // The browser extension has checked in at some point (src/guide.js).
+      extensionSeen: false,
       policy: vscode.workspace.getConfiguration('tether').get('approve'),
       serverPolicy: null,
-      sites: SITES.map(([name, url]) => ({ name, url })),
+      sites: SITES,
     };
   }
 
@@ -100,7 +95,7 @@ class Sidebar {
   onMessage(m) {
     if (m?.type === 'ready') return this.post();
     if (m?.type === 'command' && COMMANDS.has(m.command)) return vscode.commands.executeCommand(m.command);
-    if (m?.type === 'open' && SITES.some(([, url]) => url === m.url)) {
+    if (m?.type === 'open' && SITES.some((site) => site.url === m.url)) {
       return vscode.env.openExternal(vscode.Uri.parse(m.url));
     }
     if (m?.type === 'policy' && POLICIES.includes(m.value)) {

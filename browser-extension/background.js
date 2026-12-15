@@ -39,7 +39,9 @@ function unauthorized(token, auto) {
   };
 }
 
-async function request(path, { method = 'GET', body } = {}) {
+// `client` tells tether who asks: "browser" is the panel on a chat tab,
+// "browser-extension" the popup, the welcome page or this worker.
+async function request(path, { method = 'GET', body } = {}, client = 'browser-extension') {
   const { port, token, auto } = await settings();
   let res;
   try {
@@ -47,7 +49,7 @@ async function request(path, { method = 'GET', body } = {}) {
       method,
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        'X-Tether-Client': 'browser',
+        'X-Tether-Client': client,
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
@@ -66,24 +68,36 @@ async function request(path, { method = 'GET', body } = {}) {
   return { ok: true, auto, data: type.includes('json') ? await res.json() : await res.text() };
 }
 
-function route(msg) {
+// Content scripts run in chat tabs; extension pages have our own URL.
+const fromChatTab = (sender) => Boolean(sender?.tab) && !String(sender.url || '').startsWith(chrome.runtime.getURL(''));
+
+function route(msg, sender) {
+  const client = fromChatTab(sender) ? 'browser' : 'browser-extension';
   switch (msg?.type) {
     case 'health':
-      return request('/health');
+      return request('/health', {}, client);
     case 'tools':
-      return request('/bridge/tools');
+      return request('/bridge/tools', {}, client);
     case 'prompt':
-      return request('/prompt');
+      return request('/prompt', {}, client);
     case 'call':
-      return request('/bridge/call', { method: 'POST', body: { name: msg.name, arguments: msg.arguments ?? {} } });
+      return request('/bridge/call', { method: 'POST', body: { name: msg.name, arguments: msg.arguments ?? {} } }, client);
     case 'job':
-      return request(`/bridge/job/${Number(msg.id)}`);
+      return request(`/bridge/job/${Number(msg.id)}`, {}, client);
     default:
       return Promise.resolve({ ok: false, error: 'internal', message: `unknown message ${msg?.type}` });
   }
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
-  route(msg).then(reply, (e) => reply({ ok: false, error: 'internal', message: String(e?.message || e) }));
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  route(msg, sender).then(reply, (e) => reply({ ok: false, error: 'internal', message: String(e?.message || e) }));
   return true;
+});
+
+// Right after "Load unpacked": tell tether (VS Code's guided setup waits for
+// this) and open the welcome page, which takes the user on to a chat.
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason !== 'install') return;
+  request('/health');
+  chrome.tabs.create({ url: chrome.runtime.getURL('welcome/welcome.html') });
 });

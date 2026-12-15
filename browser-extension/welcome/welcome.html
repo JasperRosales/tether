@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tether is installed</title>
+    <link rel="icon" href="../icons/32.png" />
+    <link rel="stylesheet" href="welcome.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="../icons/128.png" width="56" height="56" alt="" />
+        <div>
+          <h1>Tether is installed</h1>
+          <p class="muted">Two more steps and a web AI can work in your VS Code folder.</p>
+        </div>
+      </header>
+
+      <ol class="steps">
+        <li class="step done">
+          <span class="num">✓</span>
+          <div><b>Browser extension</b><span>Added to this browser.</span></div>
+        </li>
+        <li id="server" class="step wait">
+          <span class="num">2</span>
+          <div><b>tether server</b><span id="serverText">Checking…</span></div>
+        </li>
+        <li id="chat" class="step">
+          <span class="num">3</span>
+          <div>
+            <b>Open a chat</b>
+            <span>The Tether panel appears at the top right and connects by itself. Type a task there and press Start task.</span>
+            <nav id="sites" class="sites"></nav>
+          </div>
+        </li>
+      </ol>
+
+      <p id="vscode" class="note hidden"></p>
+      <p class="note">Chat tabs that were already open need a reload before the panel shows up in them.</p>
+    </main>
+    <script src="../src/client.js"></script>
+    <script src="welcome.js"></script>
+  </body>
+</html>

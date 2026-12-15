@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Tether: Get Started** is a guided setup that carries on by itself. It starts the server, asks which browser you
+  chat in, opens a page there with the steps and the address and folder to paste, and waits until the extension checks
+  in, then until a chat tab connects. If no folder is open, it carries on once you open one. The walkthrough's steps
+  tick off as tether sees each one done, instead of when a button is clicked.
+- The browser extension opens a welcome tab when it is added, showing whether tether is running and linking to the chat
+  sites.
+- The sidebar has a **Guided setup** button until a chat is connected, and remembers that the extension was added.
+- Reads logged-in ChatGPT's replies (code blocks without `<pre>`, turns that unmount), so tool calls there run by
+  themselves again, and never runs the setup prompt's example from your own message.
+
 ## 0.1.3
 
 - The browser extension connects by itself: no access token to copy and paste. When the server starts, it leaves its
