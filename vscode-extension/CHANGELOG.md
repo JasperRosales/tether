@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5
 
 - Tool results reach ChatGPT as text again. ChatGPT turns a paste over 5,000 characters into a `pasted.txt`
   attachment, and the AI then said the results never arrived; Tether now types long results (and a long setup prompt)
