@@ -15,7 +15,7 @@
     armed: false, busy: false, ticking: false, tools: null, href: location.href,
     count: 0, text: '', textAt: 0, quietAt: 0, changes: 0, streamed: false,
     expect: false, countAtSend: 0, base: 0, rounds: 0, stopped: false, seen: new Set(),
-    generic: null, noted: '', waitNoted: false,
+    generic: null, noted: '', waitNoted: false, idAtSend: null,
   };
 
   const panel = T.panel.mount(site, {
@@ -49,6 +49,24 @@
     if (mode === 'replies') panel.log(`Watching ${site.name} replies.`);
     else if (mode === 'generic') panel.log('Watching every code block on this page.');
     else panel.log(`Can't find ${site.name}'s replies on this page, so Tether watches every code block instead.`, 'warn');
+  }
+
+  // Which reply is last: its key where the site has one, else the element.
+  // After a message is sent, a different one is the answer, even when the
+  // count stays the same (sites that unmount old replies) and it was written
+  // too fast to see it stream.
+  function lastId(snap) {
+    if (snap.generic) return null;
+    return (site.replyKey && site.replyKey(snap.el)) || snap.el;
+  }
+
+  const answered = (snap) => lastId(snap) != null && lastId(snap) !== S.idAtSend;
+
+  // Remember what was on the page when a message went out (from Tether or
+  // typed by the user), so its answer is noticed however it arrives.
+  function sent() {
+    const snap = snapshot();
+    Object.assign(S, { expect: true, countAtSend: snap.count, idAtSend: lastId(snap) });
   }
 
   function callsIn(snap) {
@@ -156,7 +174,7 @@
     // Evidence that this is a new reply and not old history: we saw it stream,
     // or (where there are no reply selectors) new code blocks appeared.
     const fresh =
-      S.streamed || S.changes >= 2 || (S.expect && snap.count > S.countAtSend) || (snap.generic && snap.count > S.base);
+      S.streamed || S.changes >= 2 || (S.expect && (snap.count > S.countAtSend || answered(snap))) || (snap.generic && snap.count > S.base);
     S.changes = 0;
     if (!fresh) return;
     S.base = snap.count;
@@ -209,8 +227,7 @@
       S.rounds++;
       if (prefs.autoSend && !S.stopped && S.rounds <= prefs.maxRounds) {
         await sleep(400);
-        S.countAtSend = snapshot().count;
-        S.expect = true;
+        sent();
         await T.dom.send(site);
         panel.log('↩ results sent', 'ok');
       } else if (S.rounds > prefs.maxRounds) {
@@ -245,8 +262,7 @@
     try {
       await T.dom.insert(site, prompt + task.trim());
       await sleep(400);
-      S.countAtSend = snapshot().count;
-      S.expect = true;
+      sent();
       await T.dom.send(site);
       panel.clearTask();
       panel.log('▶ task sent', 'ok');
@@ -295,6 +311,17 @@
       if (t.ok) S.tools = new Set(t.data.tools.map((x) => x.name));
     }
   }
+
+  // A message the user sends from the chat's own box (Enter or the send
+  // button) is watched for its answer like one Tether sends. Tether's own
+  // clicks and key presses aren't trusted events; it calls sent() itself.
+  const userSent = () => S.armed && !S.busy && sent();
+  document.addEventListener('keydown', (e) => {
+    if (e.isTrusted && e.key === 'Enter' && !e.shiftKey && !e.isComposing && T.dom.inComposer(site, e.target)) userSent();
+  }, true);
+  document.addEventListener('click', (e) => {
+    if (e.isTrusted && T.dom.onSendButton(site, e.target)) userSent();
+  }, true);
 
   (async () => {
     const stored = await chrome.storage.local.get([...Object.keys(prefs), 'collapsed', 'panelPos']);

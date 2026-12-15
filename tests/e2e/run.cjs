@@ -63,12 +63,12 @@ async function activity() {
   return r.json();
 }
 
-async function runChat(ctx, mode, task, replies = 3) {
+async function runChat(ctx, mode, task, replies = 3, instant = false) {
   const page = await ctx.newPage();
   const logs = [];
   page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));
   page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
-  await page.goto(`http://127.0.0.1:${SITE_PORT}/?mode=${mode}`);
+  await page.goto(`http://127.0.0.1:${SITE_PORT}/?mode=${mode}${instant ? '&instant' : ''}`);
   await page.waitForSelector('#tether-host', { state: 'attached', timeout: 10000 });
   await page.waitForTimeout(4000); // the extension watches for history to settle first
 
@@ -96,8 +96,9 @@ async function runChat(ctx, mode, task, replies = 3) {
   assert.ok(!unexpected, unexpected?.text);
   assert.equal(t.filter((m) => m.role === 'user').length, replies, `task + ${replies - 1} rounds of results`);
   await page.waitForTimeout(500);
-  await page.screenshot({ path: path.join(shots, `e2e-${mode}.png`) });
-  await page.locator('#tether-host').screenshot({ path: path.join(shots, `panel-${mode}.png`) });
+  const name = mode + (instant ? '-instant' : '');
+  await page.screenshot({ path: path.join(shots, `e2e-${name}.png`) });
+  await page.locator('#tether-host').screenshot({ path: path.join(shots, `panel-${name}.png`) });
   return { page, transcript: t };
 }
 
@@ -178,6 +179,14 @@ let ctx;
   assert.match(fs.readFileSync(path.join(ws, 'src/app.js'), 'utf8'), /"hello from the web AI"/);
   assert.equal(toolCalls() - callsBefore, 4, "four calls, none of them the prompt's example");
   console.log("✓ logged-in ChatGPT markup: the same command ran twice, the prompt's example never ran");
+
+  // Replies that appear whole between two looks, with no Stop button, while
+  // old ones unmount (so the count stays the same): each is still a new reply.
+  fs.writeFileSync(path.join(ws, 'src', 'app.js'), 'const greeting = "hello";\nconsole.log(greeting);\n');
+  const callsBeforeInstant = toolCalls();
+  await runChat(ctx, 'chatgpt-new', 'Change the greeting and run it before and after.', 5, true);
+  assert.equal(toolCalls() - callsBeforeInstant, 4);
+  console.log('✓ logged-in ChatGPT, replies shown at once: every reply still noticed');
 
   // Loaded from any other folder there is no connection.json: paste the token.
   fs.rmSync(path.join(ext, 'connection.json'));

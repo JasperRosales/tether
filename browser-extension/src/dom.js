@@ -50,6 +50,10 @@
 
   const sendButton = (site) => lastVisible(site.send) || lastVisible(T.GENERIC.send);
 
+  // Whether an event's target is in the chat's input box, or its send button.
+  const inComposer = (site, target) => !!input(site)?.contains(target);
+  const onSendButton = (site, target) => !!sendButton(site)?.contains(target);
+
   // { own: the site's stop button is showing, generic: some "Stop" button is }
   function stopShowing(site) {
     return { own: !!lastVisible(site.stop), generic: !!lastVisible(T.GENERIC.stop) };
@@ -136,5 +140,5 @@
     pressEnter(el);
   }
 
-  T.dom = { all, visible, replies, codeTexts, input, stopShowing, insert, send };
+  T.dom = { all, visible, replies, codeTexts, input, inComposer, onSendButton, stopShowing, insert, send };
 })();

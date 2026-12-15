@@ -3,7 +3,8 @@
      contenteditable input, reply selectors, stop button); ?mode=chatgpt-new
      copies logged-in ChatGPT of late 2026 (user messages shown as Markdown,
      code blocks without <pre>, turn keys, old replies unmounted);
-     ?mode=generic is an unknown site with a textarea and no stop button. A
+     ?mode=generic is an unknown site with a textarea and no stop button;
+     &instant shows each reply whole at once, with no Stop button. A
      scripted "AI" streams replies containing tool calls and checks the
      results it gets back. -->
 <html>
@@ -28,7 +29,8 @@
       const newer = mode === 'chatgpt-new';
       const chatgpt = mode === 'chatgpt' || newer;
       if (chatgpt) document.documentElement.dataset.tetherSite = 'chatgpt';
-      const KEY = `mock-chat-${mode}`;
+      const instant = new URLSearchParams(location.search).has('instant');
+      const KEY = `mock-chat-${mode}${instant ? '-instant' : ''}`;
       const thread = document.getElementById('thread');
       const composer = document.getElementById('composer');
       window.transcript = JSON.parse(localStorage.getItem(KEY) || '[]');
@@ -166,6 +168,11 @@
         const script = replies[round];
         const full = (script && script(userText)) || `UNEXPECTED at round ${round}: ${userText.slice(0, 300)}`;
         const el = bubble('assistant');
+        if (instant) {
+          render(el, full, newer);
+          transcript.push({ role: 'assistant', text: full });
+          return void localStorage.setItem(KEY, JSON.stringify(transcript));
+        }
         if (stop) { stop.style.display = ''; send.style.display = 'none'; }
         let shown = 0;
         setTimeout(function step() {
